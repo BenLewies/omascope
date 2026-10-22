@@ -1,4 +1,4 @@
-import argparse,hashlib,importlib.util,json,os,tempfile,unittest
+import argparse,hashlib,importlib.util,json,os,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
@@ -10,6 +10,13 @@ geometry=load('geometry_osr',ROOT/'lib/webcam/geometry.py')
 hover=load('hover_osr',ROOT/'lib/webcam/hover_state.py')
 
 class PackageTests(unittest.TestCase):
+    def test_setup_cli_entrypoint(self):
+        result=subprocess.run([sys.executable,str(ROOT/'lib/setup.py'),'--help'],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('--no-reload',result.stdout)
+        result=subprocess.run([sys.executable,str(ROOT/'lib/setup.py'),'invalid-action'],capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+
     def test_model_checksum(self):
         source=json.loads((ROOT/'lib/webcam/MODEL-SOURCE.json').read_text())
         self.assertEqual(hashlib.sha256((ROOT/'lib/webcam/yunet.onnx').read_bytes()).hexdigest(),source['sha256'])

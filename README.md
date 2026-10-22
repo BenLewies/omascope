@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.0.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.1.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -41,7 +41,7 @@ Sign in to GitHub with an account that can access the repository:
 gh repo clone BenLewies/omascope
 cd omascope
 ./scripts/build-package --syncdeps
-sudo pacman -U dist/omascope-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/omascope-0.1.1-1-x86_64.pkg.tar.zst
 omascope setup
 ```
 
@@ -167,6 +167,8 @@ Reproducible bug reports, compatibility testing, and focused fixes are welcome. 
 
 ```bash
 make test
+# Full clean-install test in a disposable Arch Linux container:
+./scripts/test-container
 ```
 
 Tests cover countdown/discard behavior, geometry, face-framing math, settings, model integrity, and reversible setup. Hardware and compositor checks still need a real desktop. See [CONTRIBUTING](CONTRIBUTING.md).

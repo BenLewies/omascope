@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Requires Docker and the public Omarchy pacman signing keyring on this host.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+image=${OMASCOPE_TEST_IMAGE:-archlinux@sha256:52dfbd5afb23a220d5ee92dafcb4c788d96c026ed04179890c23adef4c897fa0}
+keys=${OMASCOPE_TEST_KEYRING:-/usr/share/pacman/keyrings}
+[[ -f "$keys/omarchy.gpg" ]] || { echo 'Provide the public Omarchy keyring with OMASCOPE_TEST_KEYRING.' >&2; exit 1; }
+docker run --rm \
+  --mount "type=bind,src=$root,dst=/source,readonly" \
+  --mount "type=bind,src=$keys,dst=/test-keyring,readonly" \
+  "$image" bash -c 'bash /source/tests/container/install.sh && bash /source/tests/container/verify.sh'

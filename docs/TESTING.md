@@ -14,10 +14,40 @@ Automated checks cover:
 - Model checksum and plugin manifest integrity.
 - Python/Bash/Lua syntax and compilation of the pointer bridge against installed headers.
 
-The initial package build passed 27 tests and completed with `makepkg`. The build host has uv installed outside pacman, so its build used `--nodeps` after checking the other declared dependencies; installation on a clean machine still requires the declared `uv` package.
+## Clean container installation — 22 October 2026
 
-An Arch package is built with `makepkg`, and its file list is checked for user data, cache files, bundled virtual environments, and unintended files. These are not substitutes for a clean desktop installation test.
+Omascope 0.1.1 passed a Docker clean-install test using the official Arch Linux base image (`sha256:52dfbd5afb23a220d5ee92dafcb4c788d96c026ed04179890c23adef4c897fa0`), Arch repositories and the signed Omarchy stable repository. Installed versions were Omarchy 4.0.6-1, Hyprland 0.56.2-4, Quickshell 0.3.2-1, uv 0.13.5-1 and system Python 3.14.8-1.
 
-Before a public release, test a clean Omarchy installation, upgraded installations with custom shell plugins, different monitor scales/layouts, other webcams, and both recording modes. ARM, non-Omarchy desktops, system OpenCV 5, and arbitrary older/newer Hyprland or Quickshell versions are not validated.
+The test reproduced a 0.1.0 bug: the setup CLI returned success without executing setup because its entry-point call was missing. Version 0.1.1 fixes this and adds a subprocess regression test.
 
-The package is deliberately not installed over the developer's working live configuration during preparation. Use the documented setup flow when ready, and stop recordings before installation, updates, or rollback.
+Passed checks:
+
+- Resolve and install real dependencies, with package signature checks enabled.
+- Build as an ordinary user with normal dependency checks; all 28 unit tests pass.
+- Install the built package with pacman; package integrity reports zero altered files.
+- Confirm package installation leaves existing user configuration untouched.
+- Seed a fresh user with the installed Omarchy configuration templates, then invoke the actual `omascope setup --no-reload` CLI.
+- Download Python 3.12, install hash-pinned NumPy/OpenCV in the user runtime, and execute the bundled YuNet detector on a blank frame.
+- Repeat setup without configuration drift; verify bar integration and a single Hyprland include.
+- Preserve later user edits by refusing partial rollback, then restore the original configuration byte-for-byte.
+- Configure a recordings directory containing spaces.
+- Compile the pointer bridge against the container's installed Hyprland headers.
+- Uninstall the package while retaining the user's runtime and recordings directory.
+
+Run it again from an Omarchy host with Docker available:
+
+```sh
+./scripts/test-container
+```
+
+The script mounts the checkout and public Omarchy package-signing keyring read-only, creates an unprivileged test user, and removes the container on exit. It neither mounts your home directory nor accesses your desktop, camera or GPU. Set `OMASCOPE_TEST_KEYRING` to another directory containing the trusted public `omarchy.gpg`, `omarchy-trusted` and `omarchy-revoked` files if needed. `OMASCOPE_TEST_IMAGE` overrides the pinned base image. Package repositories are rolling, so subsequent dependency versions can differ.
+
+The Arch base image normally excludes documentation; the fixture enables documentation extraction to permit complete package integrity checks. Omarchy's Limine/initramfs hooks report missing boot partitions in an unbooted container; system-service reloads are skipped. These are container limitations, not a boot test. No package signature or dependency checks are bypassed.
+
+## Remaining desktop validation
+
+This is an installation and headless runtime test, not a complete Omarchy desktop session. Setup uses `--no-reload`: Hyprland configuration loading, shell QML rendering, pointer bridge loading, webcam capture, audio, encoding, click animations and notification actions still need a real desktop test. Blank-frame inference checks model compatibility, not tracking accuracy.
+
+Before a public release, test a clean booted Omarchy installation, upgraded installations with custom shell plugins, different monitor scales/layouts, other webcams, and both recording modes. ARM, non-Omarchy desktops, system OpenCV 5, and arbitrary older/newer Hyprland or Quickshell versions are not validated.
+
+The package has not been installed over the developer's working live configuration. Stop recordings before installation, updates, or rollback.

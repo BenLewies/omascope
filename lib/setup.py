@@ -162,3 +162,10 @@ def main():
     if args.action=='setup':setup(args)
     elif args.action=='disable':disable(args)
     else:setup_runtime()
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
+        print(f'Omascope setup failed: {exc}', file=sys.stderr)
+        sys.exit(1)
