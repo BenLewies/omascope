@@ -17,6 +17,7 @@ Ui.Panel {
     property string folderDraft:""
     property bool folderDirty:false
     property string helper:"/usr/lib/omascope/control.py"
+    readonly property bool capturing:state.phase==="recording" || state.phase==="paused"
     readonly property bool busy:state.phase!=="idle"
     function duration(seconds) {return Math.floor(seconds/60).toString().padStart(2,"0")+":"+(seconds%60).toString().padStart(2,"0")}
     function action(name,arg) {
@@ -39,10 +40,10 @@ Ui.Panel {
     Timer {interval:1000;running:true;repeat:true;triggeredOnStart:true;onTriggered:if(!poll.running)poll.running=true}
     Ui.WidgetButton {
         id:button;anchors.fill:parent;bar:root.bar
-        text:root.state.phase==="recording"?"󰑋 "+root.duration(root.state.seconds):root.state.phase==="countdown"?"󰑋 …":"󰑋"
+        text:root.capturing?(root.state.phase==="paused"?"⏸ ":"󰑋 ")+root.duration(root.state.seconds):root.state.phase==="countdown"?"󰑋 …":"󰑋"
         foreground:root.busy?"#ef7777":root.barForeground
         active:root.opened
-        tooltipText:root.state.phase==="recording"?"Recording · "+root.duration(root.state.seconds)+"\nClick for recording controls":"Omascope settings"
+        tooltipText:root.capturing?(root.state.phase==="paused"?"Paused · ":"Recording · ")+root.duration(root.state.seconds)+"\nClick for recording controls":"Omascope settings"
         onPressed:function(mouseButton){if(mouseButton===Qt.LeftButton)root.toggle()}
     }
     Ui.KeyboardPanel {
@@ -56,7 +57,7 @@ Ui.Panel {
             Text {text:"Omascope";color:Color.foreground;font.family:Style.font.family;font.pixelSize:20;font.bold:true}
             Text {
                 Layout.fillWidth:true;wrapMode:Text.WordWrap
-                text:root.error || (root.state.phase==="recording"?"Recording · "+root.duration(root.state.seconds):root.state.phase==="countdown"?"Starting in 3 seconds · adjust your webcam now":"Ready · 3-second countdown before capture")
+                text:root.error || (root.capturing?(root.state.phase==="paused"?"Paused · ":"Recording · ")+root.duration(root.state.seconds):root.state.phase==="countdown"?"Starting in 3 seconds · adjust your webcam now":"Ready · 3-second countdown before capture")
                 color:root.busy?"#ef9999":Color.foreground;font.family:Style.font.family;font.pixelSize:13
             }
             Ui.Dropdown {
@@ -79,7 +80,8 @@ Ui.Panel {
             }
             RowLayout {
                 Layout.fillWidth:true
-                Ui.Button {Layout.fillWidth:true;focusable:true;bordered:true;selected:true;text:root.state.phase==="recording"?"Stop and save":"Start recording";enabled:root.statusReady&&!writer.running&&root.state.phase!=="countdown";onClicked:{root.close();root.action(root.state.phase==="recording"?"stop":"start")}}
+                Ui.Button {Layout.fillWidth:true;focusable:true;bordered:true;selected:true;text:root.capturing?"Stop and save":"Start recording";enabled:root.statusReady&&!writer.running&&root.state.phase!=="countdown";onClicked:{root.close();root.action(root.capturing?"stop":"start")}}
+                Ui.Button {visible:root.capturing;focusable:true;bordered:true;text:root.state.phase==="paused"?"Resume":"Pause";onClicked:root.action("pause")}
                 Ui.Button {visible:root.busy;focusable:true;bordered:true;text:"Discard…";foreground:"#ef9999";onClicked:{root.close();root.action("discard")}}
             }
             Rectangle {Layout.fillWidth:true;height:1;color:Color.foreground;opacity:.2}
@@ -99,7 +101,7 @@ Ui.Panel {
                 Text {text:root.state.size?root.state.size+" px":"—";color:Color.foreground;font.family:Style.font.family;font.pixelSize:12}
                 Ui.Button {Layout.fillWidth:true;text:"+ Larger";focusable:true;bordered:true;onClicked:root.action("larger")}
             }
-            Text {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:"Yellow pointer halo and click effects are automatic.\nAlt + Print: stop/save · Super + Alt + X: discard";color:Color.foreground;opacity:.65;font.family:Style.font.family;font.pixelSize:12}
+            Text {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:"Yellow pointer halo and click effects are automatic.\nAlt + Print: stop/save · Super + Alt + P: pause/resume\nSuper + Alt + X: discard";color:Color.foreground;opacity:.65;font.family:Style.font.family;font.pixelSize:12}
             Text {text:"Recordings folder";color:Color.foreground;font.family:Style.font.family;font.pixelSize:14;font.bold:true}
             RowLayout {
                 Layout.fillWidth:true

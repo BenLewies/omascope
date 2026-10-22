@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -80,7 +81,7 @@ def current():
     state = load()
     recording = active()
     if recording:
-        if state.get('phase') == 'recording' and state.get('session') == recording:
+        if state.get('phase') in ('recording', 'paused') and state.get('session') == recording:
             return state
         return {'token': f"{recording['pid']}:{recording['ticks']}", 'phase': 'recording', 'session': recording}
     if state.get('phase') == 'countdown' and process(state.get('owner', 0)):
@@ -142,11 +143,56 @@ def menu():
         state = current()
         if state.get('phase') == 'countdown':
             return
-        if state.get('phase') == 'recording':
+        if state.get('phase') in ('recording', 'paused'):
             run(RECORDER, '--stop-recording', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             clear()
             return
     run('omarchy-menu', 'toggle', 'trigger.capture.screenrecord')
+
+def set_recorder_paused(session, paused):
+    # Use the socket belonging to the verified recorder, never a global process signal.
+    proc = process(session['pid'])
+    if not proc or proc['ticks'] != session['ticks']:
+        raise RuntimeError('The recording has ended.')
+    args = proc['args']
+    if '-ipc' not in args or args.index('-ipc') + 1 >= len(args):
+        raise RuntimeError('Start a new Omascope recording to enable pause/resume.')
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+        sock.settimeout(3)
+        sock.connect(args[args.index('-ipc') + 1])
+        sock.sendall((json.dumps({'id': 1, 'name': 'set-paused', 'data': paused}) + '\n').encode())
+        with sock.makefile('rb') as stream:
+            reply = json.loads(stream.readline(65536))
+        if reply.get('id') != 1 or reply.get('result') != 'ok':
+            raise RuntimeError(str(reply.get('data', 'Recorder rejected pause/resume.')))
+
+def toggle_pause():
+    with locked():
+        state = current()
+        if state.get('phase') not in ('recording', 'paused'):
+            notify('Omascope No recording to pause', 'Wait for the countdown to finish.')
+            return
+        paused = state['phase'] != 'paused'
+        try:
+            set_recorder_paused(state['session'], paused)
+        except (OSError, ValueError, RuntimeError) as exc:
+            notify('Omascope Pause/resume failed', str(exc))
+            return
+        now = time.clock_gettime(time.CLOCK_BOOTTIME)
+        if paused:
+            state['paused_at'] = now
+        else:
+            state['paused_seconds'] = state.get('paused_seconds', 0) + now - state.pop('paused_at', now)
+        state['phase'] = 'paused' if paused else 'recording'
+        save(state)
+    notify('Omascope Recording paused' if paused else 'Omascope Recording resumed',
+           'Super + Alt + P to resume' if paused else '')
+
+def elapsed(state):
+    if not state.get('session'):
+        return 0
+    now = state.get('paused_at', time.clock_gettime(time.CLOCK_BOOTTIME)) if state.get('phase') == 'paused' else time.clock_gettime(time.CLOCK_BOOTTIME)
+    return max(0, int(now - int(state['session']['ticks']) / os.sysconf('SC_CLK_TCK') - state.get('paused_seconds', 0)))
 
 def toggle_webcam():
     with locked():
@@ -185,8 +231,8 @@ def discard():
         if not same_process(session):
             return
         os.kill(session['pid'], signal.SIGINT)
-        deadline = time.monotonic() + 10
-        while same_process(session) and time.monotonic() < deadline:
+        deadline = time.clock_gettime(time.CLOCK_BOOTTIME) + 10
+        while same_process(session) and time.clock_gettime(time.CLOCK_BOOTTIME) < deadline:
             time.sleep(.1)
         if same_process(session):
             notify('Recording is still stopping', 'The file was kept; nothing was deleted.')
@@ -209,6 +255,8 @@ def main():
         start(sys.argv[2:])
     elif action == 'menu':
         menu()
+    elif action == 'pause':
+        toggle_pause()
     elif action == 'webcam':
         toggle_webcam()
     elif action == 'discard':

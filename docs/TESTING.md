@@ -14,6 +14,12 @@ Automated checks cover:
 - Model checksum and plugin manifest integrity.
 - Python/Bash/Lua syntax and compilation of the pointer bridge against installed headers.
 
+## Pause/resume — 0.1.2
+
+All 37 unit tests pass, including a real local Unix-socket exchange for the recorder's documented `set-paused` protocol, pause/resume transitions, rejected commands, stale process identity, elapsed-time accounting and stop/discard while paused. The package requires GPU Screen Recorder 6.1.0 or later for this IPC interface. The recorder acknowledges the request before Omascope updates its displayed state; a failed request leaves that state unchanged.
+
+The keybinding is Super + Alt + P; the hover sheet and bar panel include it. Start a new recording after upgrading to create its control socket. The webcam preview remains visible while paused. Live encoded audio/video continuity across pauses remains a desktop validation item; the container results below apply to 0.1.1.
+
 ## Clean container installation — 22 October 2026
 
 Omascope 0.1.1 passed a Docker clean-install test using the official Arch Linux base image (`sha256:52dfbd5afb23a220d5ee92dafcb4c788d96c026ed04179890c23adef4c897fa0`), Arch repositories and the signed Omarchy stable repository. Installed versions were Omarchy 4.0.6-1, Hyprland 0.56.2-4, Quickshell 0.3.2-1, uv 0.13.5-1 and system Python 3.14.8-1.

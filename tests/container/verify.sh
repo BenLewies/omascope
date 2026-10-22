@@ -8,7 +8,7 @@ runuser -u tester -- bash -c 'cd ~/omascope && ./scripts/build-package'
 # A clean package installation, not an upgrade of the broken artifact.
 if pacman -Q omascope >/dev/null 2>&1; then pacman -R --noconfirm omascope; fi
 find /home/tester/.config -type f -exec sha256sum {} + | sort > /tmp/config-before
-pacman -U --noconfirm /home/tester/omascope/dist/omascope-0.1.1-1-x86_64.pkg.tar.zst
+pacman -U --noconfirm /home/tester/omascope/dist/omascope-0.1.2-1-x86_64.pkg.tar.zst
 find /home/tester/.config -type f -exec sha256sum {} + | sort > /tmp/config-after
 diff -u /tmp/config-before /tmp/config-after
 pacman -Qkk omascope

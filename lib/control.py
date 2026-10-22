@@ -22,9 +22,7 @@ def status():
     c=controls();state=c['current']();phase=state.get('phase','idle')
     clients=json.loads(subprocess.check_output(['hyprctl','clients','-j'],text=True))
     webcam=next((w for w in clients if w.get('title')=='Omascope Webcam'),None)
-    seconds=0
-    if state.get('session'):
-        seconds=max(0,int(float(Path('/proc/uptime').read_text().split()[0])-int(state['session']['ticks'])/os.sysconf('SC_CLK_TCK')))
+    seconds=c['elapsed'](state)
     return {'phase':phase,'seconds':seconds,'webcam':bool(webcam),'size':webcam['size'][0] if webcam else 0,'settings':settings()}
 
 def start_args(s):
@@ -61,7 +59,8 @@ def main(args):
     c=controls()
     if action=='start':c['start'](start_args(settings()))
     elif action=='stop':
-        if c['current']().get('phase')=='recording':c['menu']()
+        if c['current']().get('phase') in ('recording','paused'):c['menu']()
+    elif action=='pause':c['toggle_pause']()
     elif action=='discard':c['discard']()
     elif action=='webcam':c['toggle_webcam']()
     else:raise ValueError('Unknown action')

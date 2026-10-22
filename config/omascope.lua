@@ -16,6 +16,9 @@ o.bind("SUPER + ALT + W", "Omascope Toggle webcam", "/usr/lib/omascope/bin/omasc
 hl.unbind("SUPER + ALT + X")
 o.bind("SUPER + ALT + X", "Omascope Cancel or discard recording (confirm)", "/usr/lib/omascope/bin/omascope-controls discard")
 
+hl.unbind("SUPER + ALT + P")
+o.bind("SUPER + ALT + P", "Omascope Pause or resume recording", "/usr/lib/omascope/bin/omascope-controls pause")
+
 -- Webcam placement: physical numpad layout, independent of Num Lock.
 hl.unbind("SUPER + ALT + code:87")
 o.bind("SUPER + ALT + code:87", "Omascope Webcam bottom-left (numpad 1)", "/usr/lib/omascope/bin/omascope-webcam-position 1")

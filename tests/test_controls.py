@@ -110,4 +110,74 @@ class Controls(unittest.TestCase):
         self.run.assert_not_called()
         self.assertTrue(self.file.exists())
 
+
+class PauseControls(unittest.TestCase):
+    setUp = Controls.setUp
+    def test_pause_resume_preserves_identity_and_elapsed(self):
+        with c.locked(): c.save(self.state)
+        with patch.object(c, 'active', return_value=self.session), patch.object(c, 'set_recorder_paused') as send, patch.object(c.time, 'clock_gettime', side_effect=[100., 125.]):
+            c.toggle_pause()
+            self.assertEqual(c.current()['phase'], 'paused')
+            self.assertEqual(c.load()['paused_at'], 100.)
+            c.toggle_pause()
+        self.assertEqual([x.args[1] for x in send.call_args_list], [True, False])
+        self.assertEqual(c.load()['phase'], 'recording')
+        self.assertEqual(c.load()['paused_seconds'], 25.)
+        self.assertEqual(c.load()['token'], 'test')
+
+    def test_no_pause_during_countdown_or_idle(self):
+        for state in ({}, {'phase': 'countdown'}):
+            with patch.object(c, 'current', return_value=state), patch.object(c, 'set_recorder_paused') as send:
+                c.toggle_pause()
+                send.assert_not_called()
+
+    def test_rejection_leaves_state_unchanged(self):
+        with c.locked(): c.save(self.state)
+        with patch.object(c, 'active', return_value=self.session), patch.object(c, 'set_recorder_paused', side_effect=RuntimeError('rejected')):
+            c.toggle_pause()
+        self.assertEqual(c.load(), self.state)
+
+    def test_stale_session_does_not_retain_pause(self):
+        with c.locked(): c.save(dict(self.state, phase='paused', paused_at=1))
+        with patch.object(c, 'active', return_value=dict(self.session, ticks='456')):
+            self.assertEqual(c.current()['phase'], 'recording')
+            self.assertNotIn('paused_at', c.current())
+
+    def test_stop_while_paused(self):
+        with patch.object(c, 'current', return_value=dict(self.state, phase='paused')):
+            c.menu()
+        self.assertEqual(self.run.call_args.args, (c.RECORDER, '--stop-recording'))
+
+    def test_discard_while_paused(self):
+        self.state['phase'] = 'paused'
+        Controls.test_confirm_deletes_only_confirmed_recording(self)
+
+    def test_timer_excludes_pauses(self):
+        state=dict(self.state, paused_seconds=10)
+        state['session']=dict(self.session, ticks='1000')
+        with patch.object(c.os, 'sysconf', return_value=100), patch.object(c.time, 'clock_gettime', return_value=60):
+            self.assertEqual(c.elapsed(state), 40)
+            self.assertEqual(c.elapsed(dict(state, phase='paused', paused_at=45)), 25)
+
+    def test_ipc_acknowledgement(self):
+        import json,socket,threading
+        path=str(Path(self.tmp.name)/'recorder.sock')
+        requests=[]
+        with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as server:
+            server.bind(path);server.listen();server.settimeout(3)
+            def reply():
+                with server.accept()[0] as conn:
+                    with conn.makefile('rb') as stream: requests.append(json.loads(stream.readline()))
+                    conn.sendall(b'{"id":1,"result":"ok"}\n')
+            thread=threading.Thread(target=reply);thread.start()
+            with patch.object(c,'process',return_value={'ticks':'123','args':['gpu-screen-recorder','-ipc',path]}):
+                c.set_recorder_paused(self.session,True)
+            thread.join(timeout=4)
+        self.assertEqual(requests,[{'id':1,'name':'set-paused','data':True}])
+
+    def test_reused_pid_cannot_receive_command(self):
+        with patch.object(c,'process',return_value={'ticks':'different'}), patch.object(c.socket,'socket') as sock:
+            with self.assertRaises(RuntimeError): c.set_recorder_paused(self.session,True)
+            sock.assert_not_called()
+
 if __name__ == '__main__': unittest.main()

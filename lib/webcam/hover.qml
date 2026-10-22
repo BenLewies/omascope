@@ -68,6 +68,7 @@ ShellRoot {
               { label: "Move", keys: "Super + drag" },
               { label: "Smaller / larger", keys: "Super + Alt + [ / ]" },
               { label: "Webcam on / off", keys: "Super + Alt + W" },
+              { label: "Pause / resume", keys: "Super + Alt + P" },
               { label: "Stop and save", keys: "Alt + Print" },
               { label: "Cancel / discard", keys: "Super + Alt + X · confirm" }
             ]

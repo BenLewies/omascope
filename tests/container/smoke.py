@@ -16,7 +16,7 @@ def snapshot():
             for p in config.rglob('*') if p.is_file()}
 
 before=snapshot()
-assert 'Omascope 0.1.1' in run('omascope','--help')
+assert 'Omascope 0.1.2' in run('omascope','--help')
 print(run('omascope','setup','--no-reload'),flush=True)
 journal=home/'.local/state/omascope/installation.json'
 assert journal.is_file(), 'setup must actually execute'

@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.1.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.2.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -41,7 +41,7 @@ Sign in to GitHub with an account that can access the repository:
 gh repo clone BenLewies/omascope
 cd omascope
 ./scripts/build-package --syncdeps
-sudo pacman -U dist/omascope-0.1.1-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/omascope-0.1.2-1-x86_64.pkg.tar.zst
 omascope setup
 ```
 
@@ -80,6 +80,8 @@ Build and install the new package, then run `omascope setup` again to refresh th
 5. Present normally. The pointer effects make your actions easier to follow.
 6. Press **Alt + Print** to stop and save. Open or copy the file from the notification.
 
+Need a break? **Super + Alt + P** pauses/resumes capture. The bar shows Paused and freezes the timer; your webcam preview stays available. Stop/save and discard also work while paused.
+
 Need to abandon a take? **Super + Alt + X** asks before discarding the active recording. Existing recordings are not swept up or deleted.
 
 ## Your shortcut sheet
@@ -91,6 +93,7 @@ Need to abandon a take? **Super + Alt + X** asks before discarding the active re
 | **Super + Alt + [ / ]** | Make the webcam smaller / larger around its center |
 | **Super + Alt + 1–9 on the numpad** | Place the webcam using the grid below |
 | **Super + mouse drag** | Move the webcam freely using Hyprland's normal window drag |
+| **Super + Alt + P** | Pause or resume the current recording |
 | **Super + Alt + X** | Cancel the countdown or confirm discarding the current take |
 | **Super + K** | View the desktop's keybinding reference, including Omascope |
 
