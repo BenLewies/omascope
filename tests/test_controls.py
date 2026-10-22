@@ -26,6 +26,10 @@ class Controls(unittest.TestCase):
         self.state = {'token': 'test', 'phase': 'recording', 'session': self.session}
         self.run = patch.object(c, 'run', return_value=CompletedProcess([], 0, 'Keep recording\n', '')).start()
         self.notify = patch.object(c, 'notify').start()
+        self.target_patch = patch.object(c, 'capture_target', return_value=('monitor:DP-1', {'x': 0, 'y': 0, 'width': 1920, 'height': 1080}))
+        self.target = self.target_patch.start()
+        self.countdown_patch = patch.object(c, 'countdown', return_value=True)
+        self.countdown = self.countdown_patch.start()
         self.addCleanup(patch.stopall)
 
     def test_decline_preserves_recording(self):
@@ -64,13 +68,13 @@ class Controls(unittest.TestCase):
         self.run.return_value.stdout = '42\n'
         with patch.object(c, 'current', return_value={}), patch.object(c, 'active', return_value=self.session), patch.object(c.time, 'sleep') as sleep:
             c.start(['--fullscreen'])
-        self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 1, 1])
-        titles = [call.args[6] for call in self.run.call_args_list if call.args[0] == 'omarchy-notification-send']
-        self.assertEqual(titles, ['Omascope starts in 3…', 'Omascope starts in 2…', 'Omascope starts in 1…'])
+        self.countdown.assert_called_once()
+        self.assertFalse(any(call.args[0] == 'omarchy-notification-send' for call in self.run.call_args_list))
         self.assertEqual(c.load()['phase'], 'recording')
 
     def test_cancel_during_countdown_prevents_start(self):
-        with patch.object(c, 'current', return_value={}), patch.object(c.time, 'sleep', side_effect=lambda _: c.clear()):
+        self.countdown.return_value = False
+        with patch.object(c, 'current', return_value={}):
             c.start(['--fullscreen'])
         self.assertFalse(any(call.args[0] == c.RECORDER for call in self.run.call_args_list))
 
@@ -85,9 +89,9 @@ class Controls(unittest.TestCase):
         with patch.object(c, 'current', return_value={}), patch.object(c, 'active', return_value=self.session), patch.object(c.time, 'sleep'):
             c.start(['--fullscreen', '--with-webcam'])
         calls = [call.args for call in self.run.call_args_list]
-        self.assertEqual(calls[0], (c.RECORDER, '--prepare-webcam', '--fullscreen', '--with-webcam'))
-        self.assertEqual(calls[1][0], 'omarchy-notification-send')
-        self.assertEqual(calls[-1], (c.RECORDER, '--fullscreen', '--with-webcam', '--webcam-prepared'))
+        self.assertEqual(calls[0], (c.RECORDER, '--prepare-webcam', '--fullscreen', '--with-webcam', '--capture-target=monitor:DP-1'))
+        self.countdown.assert_called_once()
+        self.assertEqual(calls[-1], (c.RECORDER, '--fullscreen', '--with-webcam', '--capture-target=monitor:DP-1', '--webcam-prepared'))
 
     def test_failed_camera_does_not_count_down_or_record(self):
         self.run.return_value.returncode = 1
@@ -109,6 +113,46 @@ class Controls(unittest.TestCase):
         with patch.object(c, 'current', return_value={}): c.discard()
         self.run.assert_not_called()
         self.assertTrue(self.file.exists())
+
+    def test_scaled_rotated_monitor_geometry(self):
+        self.target_patch.stop()
+        self.run.return_value.stdout = '[{"name":"DP-1","focused":true,"x":-1080,"y":0,"width":3840,"height":2160,"scale":2,"transform":1}]'
+        target, area = c.capture_target(['--fullscreen'])
+        self.assertEqual(target, 'monitor:DP-1')
+        self.assertEqual((area['x'], area['width'], area['height']), (-1080, 1080, 1920))
+
+    def test_region_geometry_preserves_negative_coordinates(self):
+        self.target_patch.stop()
+        self.run.side_effect = [CompletedProcess([], 0, '[]'), CompletedProcess([], 0, '-800,120 640x480')]
+        target, area = c.capture_target([])
+        self.assertEqual(target, 'region:640x480+-800+120')
+        self.assertEqual((area['x'], area['y'], area['width'], area['height']), (-800, 120, 640, 480))
+
+    def test_picker_cancel_does_not_prepare_camera_or_record(self):
+        self.target.return_value = None
+        with patch.object(c, 'current', return_value={}):
+            c.start(['--with-webcam'])
+        self.run.assert_not_called()
+        self.countdown.assert_not_called()
+        self.assertEqual(c.load(), {})
+
+    def test_cancel_terminates_overlay(self):
+        self.countdown_patch.stop()
+        with patch.object(c.subprocess, 'Popen') as spawn:
+            overlay = spawn.return_value
+            overlay.poll.return_value = None
+            self.assertFalse(c.countdown('cancelled-token', {}))
+            overlay.terminate.assert_called_once()
+            overlay.wait.assert_called_once_with(timeout=2)
+
+    def test_overlay_failure_prevents_capture_and_cleans_preview(self):
+        self.countdown.side_effect = RuntimeError('overlay failed')
+        with patch.object(c, 'current', return_value={}):
+            with self.assertRaises(RuntimeError):
+                c.start(['--with-webcam'])
+        self.assertEqual(c.load(), {})
+        self.assertEqual(self.run.call_args.args, (c.RECORDER, '--webcam-off'))
+        self.assertEqual(self.run.call_count, 2)
 
 
 class PauseControls(unittest.TestCase):

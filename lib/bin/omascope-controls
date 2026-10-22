@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import re
 import socket
 import subprocess
 import sys
@@ -88,6 +89,59 @@ def current():
         return state
     return {}
 
+def capture_target(args):
+    monitors = json.loads(run('hyprctl', 'monitors', '-j', capture_output=True, text=True, check=True).stdout)
+    if '--fullscreen' in args:
+        target = 'monitor:' + next(m['name'] for m in monitors if m.get('focused'))
+    else:
+        if os.environ.get('OMARCHY_SCREENRECORD_USE_PORTAL') == 'true':
+            raise RuntimeError('The centered countdown requires direct area capture. Disable OMARCHY_SCREENRECORD_USE_PORTAL.')
+        result = run('omarchy-capture-region', 'smart', '--match-monitor', capture_output=True, text=True)
+        if result.returncode:
+            return None
+        target = result.stdout.strip()
+        if not target.startswith('monitor:'):
+            match = re.fullmatch(r'(-?\d+),(-?\d+)\s+(\d+)x(\d+)', target)
+            if not match:
+                raise RuntimeError('Invalid recording area')
+            x, y, width, height = map(int, match.groups())
+            target = f'region:{width}x{height}+{x}+{y}'
+            return target, dict(x=x, y=y, width=width, height=height, monitors=monitors)
+    monitor = next(m for m in monitors if m['name'] == target[8:])
+    width, height = monitor['width'], monitor['height']
+    if monitor.get('transform', 0) % 2:
+        width, height = height, width
+    scale = monitor.get('scale', 1)
+    return target, dict(x=monitor['x'], y=monitor['y'], width=width/scale, height=height/scale, monitors=monitors)
+
+
+def countdown(token, area):
+    env = dict(os.environ, OMASCOPE_COUNTDOWN_AREA=json.dumps(area))
+    overlay = subprocess.Popen(['quickshell', '-p', str(Path(__file__).resolve().parents[1] / 'countdown.qml')], env=env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 10
+        while overlay.poll() is None:
+            if load().get('token') != token:
+                return False
+            if time.monotonic() > deadline:
+                raise RuntimeError('Countdown overlay timed out')
+            time.sleep(.05)
+        if overlay.returncode:
+            raise RuntimeError('Countdown overlay failed to open')
+        # Let the compositor remove the layer before the first captured frame.
+        time.sleep(.1)
+        return load().get('token') == token
+    finally:
+        if overlay.poll() is None:
+            overlay.terminate()
+            try:
+                overlay.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                overlay.kill()
+                overlay.wait()
+
+
 def start(args):
     with locked():
         if current():
@@ -95,8 +149,15 @@ def start(args):
             return
         token = uuid.uuid4().hex
         save({'token': token, 'phase': 'countdown', 'owner': os.getpid()})
-    notification_id = '0'
     try:
+        selection = capture_target(args)
+        if selection is None:
+            with locked():
+                if load().get('token') == token:
+                    clear()
+            return
+        target, area = selection
+        args = [*args, '--capture-target=' + target]
         if '--with-webcam' in args:
             with locked():
                 if load().get('token') != token:
@@ -110,16 +171,8 @@ def start(args):
                 state['webcam_preview'] = True
                 save(state)
             args = [*args, '--webcam-prepared']
-        for seconds in (3, 2, 1):
-            with locked():
-                if load().get('token') != token:
-                    return
-            result = run('omarchy-notification-send', '-p', '-r', notification_id,
-                         '-t', '900', f'Omascope starts in {seconds}…',
-                         ('Move/resize webcam now · Super + Alt + X to cancel' if '--with-webcam' in args else 'Super + Alt + X to cancel'), capture_output=True, text=True)
-            if result.stdout.strip().isdigit():
-                notification_id = result.stdout.strip()
-            time.sleep(1)
+        if not countdown(token, area):
+            return
         with locked():
             if load().get('token') != token:
                 return

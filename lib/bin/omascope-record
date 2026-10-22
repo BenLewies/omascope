@@ -25,6 +25,7 @@ WEBCAM="false"
 WEBCAM_DEVICE=""
 WEBCAM_SIZE="medium"
 RESOLUTION=""
+CAPTURE_TARGET=""
 FULLSCREEN="false"
 STOP_RECORDING="false"
 WEBCAM_ONLY="false"
@@ -43,6 +44,7 @@ for arg in "$@"; do
   --webcam-device=*) WEBCAM_DEVICE="${arg#*=}" ;;
   --webcam-size=*) WEBCAM_SIZE="${arg#*=}" ;;
   --resolution=*) RESOLUTION="${arg#*=}" ;;
+  --capture-target=*) CAPTURE_TARGET="${arg#*=}" ;;
   --fullscreen) FULLSCREEN="true" ;;
   --stop-recording) STOP_RECORDING="true" ;;
   --webcam-only) WEBCAM_ONLY="true" ;;
@@ -153,7 +155,17 @@ start_screenrecording() {
   # the portal backend supports and the kms backend doesn't). Default flow uses
   # slurp + the kms backend, which avoids the EGL DMA-BUF modifier import
   # failures the portal path can hit on some configurations.
-  if [[ $FULLSCREEN == "true" ]]; then
+  if [[ -n $CAPTURE_TARGET ]]; then
+    target="$CAPTURE_TARGET"
+    if [[ $target == monitor:* ]]; then
+      capture_args=(-w "${target#monitor:}" -s "${RESOLUTION:-$(default_resolution)}")
+    elif [[ $target =~ ^region:[0-9]+x[0-9]+\+-?[0-9]+\+-?[0-9]+$ ]]; then
+      capture_args=(-w "${target#region:}")
+      [[ -n $RESOLUTION ]] && capture_args+=(-s "$RESOLUTION")
+    else
+      return 1
+    fi
+  elif [[ $FULLSCREEN == "true" ]]; then
     target="monitor:$(omarchy-hyprland-monitor-focused)"
     capture_args=(-w "${target#monitor:}" -s "${RESOLUTION:-$(default_resolution)}")
   elif [[ ${OMARCHY_SCREENRECORD_USE_PORTAL:-false} == "true" ]]; then
@@ -302,10 +314,10 @@ if [[ $WEBCAM_OFF == "true" ]]; then
   cleanup_webcam
 elif [[ $PREPARE_WEBCAM == "true" ]]; then
   screenrecording_active && exit 1
-  start_webcam_overlay || { cleanup_webcam; exit 1; }
+  start_webcam_overlay "$CAPTURE_TARGET" || { cleanup_webcam; exit 1; }
 elif [[ $WEBCAM_ONLY == "true" ]]; then
   screenrecording_active || exit 1
-  start_webcam_overlay || { cleanup_webcam; exit 1; }
+  start_webcam_overlay "$CAPTURE_TARGET" || { cleanup_webcam; exit 1; }
 elif screenrecording_active; then
   stop_screenrecording
 elif [[ $STOP_RECORDING == "true" ]]; then

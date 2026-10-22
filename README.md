@@ -20,7 +20,7 @@ Omascope brings screen capture, a face-tracked webcam bubble, visible mouse acti
 |---|---|
 | **Omascope Controls** | Start, stop/save, confirmed discard, audio choices, capture mode, and folder settings from the bar. The recording button shows elapsed time. |
 | **Omascope Webcam** | A circular, mirrored camera feed with local YuNet face tracking and head-and-shoulders framing. |
-| **A moment to get ready** | A three-second countdown. Your webcam appears first, so you can position it before capture begins. |
+| **A moment to get ready** | Giant flashing 3, 2, 1 centered over the selected recording area. Your webcam appears first, so you can position it before capture begins. |
 | **A layout that stays put** | Webcam position and size survive toggles and new recordings. Resize around its center, or snap to nine screen positions. |
 | **Follow the pointer** | A translucent yellow halo follows the visible cursor. Clicks pulse, double-clicks get paired rings, and right-clicks get an orange ring marked **R**. |
 | **Shortcuts within reach** | Hover over the webcam for its shortcut sheet. Omascope bindings also appear in **Super + K**. |
@@ -76,7 +76,7 @@ Build and install the new package, then run `omascope setup` again to refresh th
 1. Click the **Omascope** icon in the bar.
 2. Choose **Full screen** or **Choose a screen or region**.
 3. Enable computer audio, microphone audio, and webcam as needed.
-4. Click **Start recording**. Adjust your webcam during the countdown.
+4. Click **Start recording** and select the capture area if prompted. Adjust your webcam while the large 3, 2, 1 flashes in its center. The numbers disappear before capture starts.
 5. Present normally. The pointer effects make your actions easier to follow.
 6. Press **Alt + Print** to stop and save. Open or copy the file from the notification.
 
