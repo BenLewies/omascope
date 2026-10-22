@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Personal Omarchy recording controls; only discard the confirmed active capture."""
+import contextlib
+import fcntl
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+import uuid
+
+ROOT = Path(os.environ.get('XDG_RUNTIME_DIR', f'/tmp/recording-{os.getuid()}')) / 'omascope-recording'
+RECORDER = '/usr/lib/omascope/bin/omascope-record'
+MARKER = Path('/tmp/omarchy-screenrecord-filename')
+
+def run(*args, **kwargs):
+    return subprocess.run(args, **kwargs)
+
+def notify(title, body=''):
+    run('omarchy-notification-send', '-t', '3000', title, body,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+@contextlib.contextmanager
+def locked():
+    ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (ROOT / 'lock').open('a') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+def load():
+    try:
+        return json.loads((ROOT / 'state.json').read_text())
+    except (OSError, ValueError):
+        return {}
+
+def save(state):
+    p = ROOT / 'state.tmp'
+    p.write_text(json.dumps(state))
+    p.replace(ROOT / 'state.json')
+
+def clear():
+    (ROOT / 'state.json').unlink(missing_ok=True)
+
+def process(pid):
+    try:
+        p = Path('/proc') / str(pid)
+        stat = (p / 'stat').read_text().rsplit(')', 1)[1].split()
+        if stat[0] == 'Z':
+            return None
+        args = (p / 'cmdline').read_bytes().decode().rstrip('\0').split('\0')
+        return {'pid': int(pid), 'ticks': stat[19], 'args': args}
+    except (OSError, ValueError, IndexError):
+        return None
+
+def active():
+    try:
+        filename = MARKER.read_text().strip()
+    except OSError:
+        return None
+    if not Path(filename).is_absolute():
+        return None
+    for p in Path('/proc').iterdir():
+        if not p.name.isdigit():
+            continue
+        proc = process(p.name)
+        if not proc or not proc['args'] or Path(proc['args'][0]).name != 'gpu-screen-recorder':
+            continue
+        args = proc['args']
+        if '-o' in args and args.index('-o') + 1 < len(args) and args[args.index('-o') + 1] == filename:
+            return {'pid': proc['pid'], 'ticks': proc['ticks'], 'filename': filename}
+    return None
+
+def same_process(session):
+    proc = process(session['pid'])
+    return proc is not None and proc['ticks'] == session['ticks']
+
+def current():
+    state = load()
+    recording = active()
+    if recording:
+        if state.get('phase') == 'recording' and state.get('session') == recording:
+            return state
+        return {'token': f"{recording['pid']}:{recording['ticks']}", 'phase': 'recording', 'session': recording}
+    if state.get('phase') == 'countdown' and process(state.get('owner', 0)):
+        return state
+    return {}
+
+def start(args):
+    with locked():
+        if current():
+            notify('A recording is already active', 'Use Alt + Print to stop and save.')
+            return
+        token = uuid.uuid4().hex
+        save({'token': token, 'phase': 'countdown', 'owner': os.getpid()})
+    notification_id = '0'
+    try:
+        if '--with-webcam' in args:
+            with locked():
+                if load().get('token') != token:
+                    return
+                prepared = run(RECORDER, '--prepare-webcam', *args,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if prepared.returncode:
+                    clear()
+                    return
+                state = load()
+                state['webcam_preview'] = True
+                save(state)
+            args = [*args, '--webcam-prepared']
+        for seconds in (3, 2, 1):
+            with locked():
+                if load().get('token') != token:
+                    return
+            result = run('omarchy-notification-send', '-p', '-r', notification_id,
+                         '-t', '900', f'Omascope starts in {seconds}…',
+                         ('Move/resize webcam now · Super + Alt + X to cancel' if '--with-webcam' in args else 'Super + Alt + X to cancel'), capture_output=True, text=True)
+            if result.stdout.strip().isdigit():
+                notification_id = result.stdout.strip()
+            time.sleep(1)
+        with locked():
+            if load().get('token') != token:
+                return
+            run(RECORDER, *args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            session = active()
+            if session:
+                save({'token': token, 'phase': 'recording', 'session': session})
+            else:
+                clear()
+                notify('Omascope could not start', 'Check the camera and recording settings.')
+    except BaseException:
+        with locked():
+            if load().get('token') == token and load().get('phase') == 'countdown':
+                if load().get('webcam_preview'):
+                    run(RECORDER, '--webcam-off', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                clear()
+        raise
+
+def menu():
+    with locked():
+        state = current()
+        if state.get('phase') == 'countdown':
+            return
+        if state.get('phase') == 'recording':
+            run(RECORDER, '--stop-recording', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            clear()
+            return
+    run('omarchy-menu', 'toggle', 'trigger.capture.screenrecord')
+
+def toggle_webcam():
+    with locked():
+        if not active():
+            notify('No recording is active', 'Start a recording before toggling the webcam.')
+            return
+        result = run('hyprctl', 'clients', '-j', capture_output=True, text=True)
+        clients = json.loads(result.stdout)
+        visible = any(c.get('title') == 'Omascope Webcam' for c in clients)
+        run(RECORDER, '--webcam-off' if visible else '--webcam-only',
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def discard():
+    with locked():
+        state = current()
+    if not state:
+        notify('No recording to discard')
+        return
+    result = run('omarchy-menu-select', 'Discard current recording?',
+                 'Keep recording', 'Discard recording', '--', '--width', '500',
+                 capture_output=True, text=True)
+    if result.returncode or result.stdout.strip() != 'Discard recording':
+        return
+    with locked():
+        latest = current()
+        if latest.get('token') != state['token']:
+            notify('Recording changed', 'Nothing was deleted. Use the shortcut again if needed.')
+            return
+        if latest['phase'] == 'countdown':
+            if latest.get('webcam_preview'):
+                run(RECORDER, '--webcam-off', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            clear()
+            notify('Omascope Recording cancelled')
+            return
+        session = latest['session']
+        if not same_process(session):
+            return
+        os.kill(session['pid'], signal.SIGINT)
+        deadline = time.monotonic() + 10
+        while same_process(session) and time.monotonic() < deadline:
+            time.sleep(.1)
+        if same_process(session):
+            notify('Recording is still stopping', 'The file was kept; nothing was deleted.')
+            return
+        # Never glob Videos or delete a last-used file without an active process match.
+        Path(session['filename']).unlink(missing_ok=True)
+        try:
+            if MARKER.read_text().strip() == session['filename']:
+                MARKER.unlink()
+        except FileNotFoundError:
+            pass
+        run(RECORDER, '--webcam-off', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        run('omarchy-shell', '-q', 'omarchy.indicators', 'refresh', stdout=subprocess.DEVNULL)
+        clear()
+        notify('Omascope Recording discarded')
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else 'menu'
+    if action == 'start':
+        start(sys.argv[2:])
+    elif action == 'menu':
+        menu()
+    elif action == 'webcam':
+        toggle_webcam()
+    elif action == 'discard':
+        discard()
+    else:
+        raise SystemExit(f'Unknown action: {action}')
+
+if __name__ == '__main__':
+    main()

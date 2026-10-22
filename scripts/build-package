@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Build the current checkout locally, including while the upstream repo is private.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+mkdir -p "$root/dist" "$root/build"
+stage=$(mktemp -d "$root/build/package.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+mkdir -p "$stage/omascope"
+tar --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ --exclude='*.pyc' \
+  -C "$root" -cf - . | tar -C "$stage/omascope" -xf -
+tar -C "$stage" -czf "$stage/omascope-0.1.0.tar.gz" omascope
+python3 - "$root/packaging/PKGBUILD" "$stage" <<'PY'
+from pathlib import Path
+import sys,hashlib
+source=Path(sys.argv[1]).read_text();stage=Path(sys.argv[2]);archive=stage/'omascope-0.1.0.tar.gz'
+source=source.replace('source=("omascope::git+https://github.com/BenLewies/omascope.git#tag=v${pkgver}")', "source=('omascope-0.1.0.tar.gz')")
+source=source.replace("sha256sums=('SKIP')", "sha256sums=('"+hashlib.sha256(archive.read_bytes()).hexdigest()+"')")
+(stage/'PKGBUILD').write_text(source)
+PY
+(cd "$stage" && makepkg --cleanbuild --force "$@")
+cp "$stage"/*.pkg.tar.zst "$root/dist/"
+cp "$stage/omascope-0.1.0.tar.gz" "$root/dist/"
+printf 'Omascope packages: %s/dist\n' "$root"

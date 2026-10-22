@@ -1,0 +1,164 @@
+"""Reversible per-user integration. Package installation never writes to /home."""
+import argparse,datetime,hashlib,json,os,shutil,subprocess,sys
+from pathlib import Path
+SHARE=Path(os.environ.get('OSR_SHARE','/usr/share/omascope'))
+LIB=Path(os.environ.get('OSR_LIB','/usr/lib/omascope'))
+CONFIG=Path(os.environ.get('XDG_CONFIG_HOME',str(Path.home()/'.config')))
+STATE=Path(os.environ.get('XDG_STATE_HOME',str(Path.home()/'.local/state')))/'omascope'
+DATA=Path(os.environ.get('XDG_DATA_HOME',str(Path.home()/'.local/share')))/'omascope'
+
+def jsonc(text):
+    # Strip comments and trailing commas only outside quoted strings.
+    out=[];i=0;quoted=False;escape=False
+    while i<len(text):
+        ch=text[i]
+        if quoted:
+            out.append(ch)
+            if escape:escape=False
+            elif ch=='\\':escape=True
+            elif ch=='"':quoted=False
+            i+=1;continue
+        if ch=='"':quoted=True
+        if text[i:i+2]=='//':
+            end=text.find('\n',i);i=len(text) if end<0 else end;continue
+        if text[i:i+2]=='/*':
+            end=text.find('*/',i+2)
+            if end<0:raise ValueError('Unclosed JSONC comment')
+            i=end+2;continue
+        out.append(ch);i+=1
+    text=''.join(out);out=[];i=0;quoted=False;escape=False
+    while i<len(text):
+        ch=text[i]
+        if not quoted and ch==',':
+            j=i+1
+            while j<len(text) and text[j].isspace():j+=1
+            if j<len(text) and text[j] in '}]':i+=1;continue
+        out.append(ch)
+        if escape:escape=False
+        elif quoted and ch=='\\':escape=True
+        elif ch=='"':quoted=not quoted
+        i+=1
+    return json.loads(''.join(out))
+
+def digest(data):return hashlib.sha256(data).hexdigest()
+def encoded(obj):return (json.dumps(obj,indent=2,ensure_ascii=False)+'\n').encode()
+
+def setup_runtime():
+    DATA.mkdir(parents=True,exist_ok=True)
+    subprocess.run(['uv','venv','--allow-existing','--python','3.12',str(DATA/'venv')],check=True)
+    subprocess.run(['uv','pip','install','--python',str(DATA/'venv/bin/python'),'--require-hashes','-r',str(SHARE/'requirements.lock')],check=True)
+
+def plan(replace_custom=False):
+    shell=CONFIG/'omarchy/shell.json'
+    if shell.exists():config=json.loads(shell.read_text())
+    else:config=json.loads(Path('/usr/share/omarchy/config/omarchy/shell.json').read_text())
+    layout=config.setdefault('bar',{}).setdefault('layout',{})
+    plugins=CONFIG/'omarchy/plugins'
+    conflicts=[]
+    replacements={'omarchy.menu':'omascope.menu','omarchy.notifications':'omascope.notifications'}
+    for f in plugins.glob('*/manifest.json'):
+        try:m=json.loads(f.read_text())
+        except (OSError,ValueError):continue
+        origin=m.get('omarchy',{}).get('clonedFrom')
+        if origin in replacements and m['id']!=replacements[origin]:
+            active=any(e.get('id')==m['id'] for section in layout.values() for e in section) or any(e.get('id')==m['id'] for e in config.get('plugins',[]))
+            if active:
+                if not replace_custom:conflicts.append(m['id'])
+                else:replacements[m['id']]=replacements[origin]
+    if conflicts:raise RuntimeError('Custom shell plugins are active: '+', '.join(conflicts)+'. Review backups and use setup --replace-shell-plugins to replace their active entries.')
+    for section in layout.values():
+        for entry in section:
+            if entry.get('id') in replacements:entry['id']=replacements[entry['id']]
+    if not any(e.get('id')=='omascope.controls' for section in layout.values() for e in section):
+        layout.setdefault('right',[]).insert(0,{'id':'omascope.controls'})
+    entries=config.setdefault('plugins',[])
+    for e in entries:
+        if e.get('id') in replacements:e['id']=replacements[e['id']]
+    if not any(e.get('id')=='omascope.notifications' for e in entries):entries.append({'id':'omascope.notifications'})
+    disabled=config.setdefault('disabledPlugins',[])
+    for name in ['omarchy.menu','omarchy.notifications']:
+        if name not in disabled:disabled.append(name)
+    config['disabledPlugins']=[n for n in disabled if n not in ('omascope.menu','omascope.notifications','omascope.controls')]
+    changes={shell:encoded(config)}
+    # Migrate preferences from the original personal customization, if present.
+    old_settings=CONFIG/'omarchy/recording-settings.json'
+    new_settings=CONFIG/'omarchy/omascope.json'
+    if old_settings.exists() and not new_settings.exists():
+        changes[new_settings]=old_settings.read_bytes()
+    state_root=STATE.parent
+    old_geometry=state_root/'circular-webcam/geometry.json'
+    new_geometry=state_root/'omascope-webcam/geometry.json'
+    if old_geometry.exists() and not new_geometry.exists():
+        changes[new_geometry]=old_geometry.read_bytes()
+
+    for source in (SHARE/'plugins').rglob('*'):
+        if source.is_file():changes[plugins/source.relative_to(SHARE/'plugins')]=source.read_bytes()
+    bindings=CONFIG/'hypr/omascope.lua';changes[bindings]=(SHARE/'config/omascope.lua').read_bytes()
+    main=CONFIG/'hypr/hyprland.lua'
+    text=main.read_text()
+    line='require("hypr.omascope")'
+    if line not in text:text+='\n-- Omascope integration (managed by omascope).\n'+line+'\n'
+    changes[main]=text.encode()
+    menu=CONFIG/'omarchy/extensions/omarchy-menu.jsonc'
+    ext=jsonc(menu.read_text()) if menu.exists() else {}
+    ext.update(json.loads((SHARE/'config/menu.json').read_text()));changes[menu]=encoded(ext)
+    return changes
+
+def reload_shell():
+    subprocess.run(['hyprctl','reload'],check=True)
+    errors=subprocess.check_output(['hyprctl','configerrors'],text=True).strip()
+    if errors:raise RuntimeError('Hyprland reports configuration errors: '+errors)
+    subprocess.run(['omarchy','restart','shell'],check=True)
+
+def setup(args):
+    changes=plan(args.replace_shell_plugins) # Validate all conflicts before modifying files.
+    if not args.skip_runtime:setup_runtime()
+    STATE.mkdir(parents=True,exist_ok=True)
+    journal=STATE/'installation.json'
+    records=json.loads(journal.read_text()) if journal.exists() else {}
+    backup=STATE/'backups'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    backup.mkdir(parents=True)
+    for i,(path,data) in enumerate(changes.items()):
+        key=str(path)
+        if key not in records:
+            saved=backup/str(i)
+            if path.exists():shutil.copy2(path,saved)
+            records[key]={'backup':str(saved) if saved.exists() else None}
+        elif path.exists() and digest(path.read_bytes())!=records[key]['sha256']:
+            # Preserve edits made since the preceding installation too.
+            shutil.copy2(path,backup/(str(i)+'.user-edits'))
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(data);records[key]['sha256']=digest(data)
+        journal.write_text(json.dumps(records,indent=2)+'\n')
+    if not args.no_reload:reload_shell()
+    print('Omascope enabled. Configuration backups: '+str(STATE/'backups'))
+
+def disable(args):
+    journal=STATE/'installation.json'
+    if not journal.exists():print('No managed installation found.');return
+    records=json.loads(journal.read_text());remaining={}
+    conflicts=[name for name,entry in records.items() if Path(name).exists() and digest(Path(name).read_bytes())!=entry['sha256']]
+    if conflicts:
+        print('Omascope left enabled to avoid a partial rollback. These files contain newer edits:')
+        for name in conflicts:print(name)
+        print('Compare with backups before removing the managed integration.')
+        return
+
+    for name,entry in records.items():
+        p=Path(name)
+        if p.exists() and digest(p.read_bytes())!=entry['sha256']:
+            remaining[name]=entry;print('Preserved newer edits; restore manually if desired: '+name);continue
+        if entry['backup']:shutil.copy2(entry['backup'],p)
+        else:p.unlink(missing_ok=True)
+    if remaining:journal.write_text(json.dumps(remaining,indent=2)+'\n')
+    else:journal.unlink()
+    if not args.no_reload:reload_shell()
+    print('Managed files restored where unchanged. Recordings and preferences were kept.')
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('action',choices=['setup','setup-runtime','disable'])
+    p.add_argument('--replace-shell-plugins',action='store_true');p.add_argument('--skip-runtime',action='store_true');p.add_argument('--no-reload',action='store_true')
+    args=p.parse_args()
+    if args.action=='setup':setup(args)
+    elif args.action=='disable':disable(args)
+    else:setup_runtime()

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+runtime="${XDG_DATA_HOME:-$HOME/.local/share}/omascope/venv/bin/python"
+if [[ ! -x $runtime ]]; then
+  omarchy-notification-send -u critical "Webcam runtime missing" "Run: omascope setup-runtime"
+  exit 1
+fi
+exec "$runtime" /usr/lib/omascope/webcam/tracker.py "$@"

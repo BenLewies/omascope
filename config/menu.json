@@ -1,0 +1,26 @@
+{
+  "trigger.capture.screenrecord.no-audio": {
+    "label": "Full screen · No audio",
+    "icon": "",
+    "action": "/usr/lib/omascope/bin/omascope-controls start --fullscreen",
+    "description": "Records the entire active monitor."
+  },
+  "trigger.capture.screenrecord.desktop-audio": {
+    "label": "Full screen · Computer audio",
+    "icon": "",
+    "action": "/usr/lib/omascope/bin/omascope-controls start --fullscreen --with-desktop-audio",
+    "description": "Records the entire active monitor."
+  },
+  "trigger.capture.screenrecord.microphone": {
+    "label": "Full screen · Computer audio + microphone",
+    "icon": "",
+    "action": "/usr/lib/omascope/bin/omascope-controls start --fullscreen --with-desktop-audio --with-microphone-audio",
+    "description": "Records the entire active monitor."
+  },
+  "trigger.capture.screenrecord.webcam": {
+    "label": "Full screen · Computer audio + microphone + webcam",
+    "icon": "",
+    "action": "/usr/lib/omascope/bin/omascope-controls start --fullscreen --with-desktop-audio --with-microphone-audio --with-webcam",
+    "description": "Records the entire active monitor."
+  }
+}
