@@ -24,7 +24,8 @@ main=config/'hypr/hyprland.lua'
 assert main.read_text().count('require("hypr.omascope")')==1
 shell=json.loads((config/'omarchy/shell.json').read_text())
 assert any(e['id']=='omascope.controls' for e in shell['bar']['layout']['right'])
-assert any(e['id']=='omascope.notifications' for e in shell['plugins'])
+assert not any(e['id']=='omascope.notifications' for e in shell['plugins'])
+assert (config/'toasty/ActionProvider.qml').is_file()
 installed=snapshot()
 print(run('omascope','setup','--no-reload'),flush=True)
 assert snapshot()==installed, 'repeated setup must be idempotent'

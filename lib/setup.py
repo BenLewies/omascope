@@ -55,7 +55,7 @@ def plan(replace_custom=False):
     layout=config.setdefault('bar',{}).setdefault('layout',{})
     plugins=CONFIG/'omarchy/plugins'
     conflicts=[]
-    replacements={'omarchy.menu':'omascope.menu','omarchy.notifications':'omascope.notifications'}
+    replacements={'omarchy.menu':'omascope.menu'}
     for f in plugins.glob('*/manifest.json'):
         try:m=json.loads(f.read_text())
         except (OSError,ValueError):continue
@@ -74,12 +74,16 @@ def plan(replace_custom=False):
     entries=config.setdefault('plugins',[])
     for e in entries:
         if e.get('id') in replacements:e['id']=replacements[e['id']]
-    if not any(e.get('id')=='omascope.notifications' for e in entries):entries.append({'id':'omascope.notifications'})
     disabled=config.setdefault('disabledPlugins',[])
-    for name in ['omarchy.menu','omarchy.notifications']:
+    for name in ['omarchy.menu']:
         if name not in disabled:disabled.append(name)
-    config['disabledPlugins']=[n for n in disabled if n not in ('omascope.menu','omascope.notifications','omascope.controls')]
+    config['disabledPlugins']=[n for n in disabled if n not in ('omascope.menu','omascope.controls')]
+    # Migrate only our former daemon; leave third-party notification services alone.
+    for entry in entries:
+        if entry.get('id') == 'omascope.notifications': entry['id'] = 'toasty.notifications'
     changes={shell:encoded(config)}
+    for source in (SHARE/'integrations/toasty').glob('*'):
+        if source.is_file(): changes[CONFIG/'toasty'/source.name] = source.read_bytes()
     # Migrate preferences from the original personal customization, if present.
     old_settings=CONFIG/'omarchy/recording-settings.json'
     new_settings=CONFIG/'omarchy/omascope.json'

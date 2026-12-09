@@ -4,7 +4,7 @@ Omascope's original code is MIT licensed. Upstream ownership and terms are retai
 
 | Material | Source and version | License / notice |
 |---|---|---|
-| Adapted recording/resizing scripts, shell menu and notification plugins, window rules | [Omarchy](https://github.com/basecamp/omarchy), installed 4.0.4 sources | Copyright David Heinemeier Hansson; MIT, `LICENSES/Omarchy-MIT.txt` |
+| Adapted recording/resizing scripts, shell menu plugin, window rules | [Omarchy](https://github.com/basecamp/omarchy), installed 4.0.4 sources | Copyright David Heinemeier Hansson; MIT, `LICENSES/Omarchy-MIT.txt` |
 | YuNet model `face_detection_yunet_2023mar.onnx` | OpenCV Zoo commit `f12e12798e8314f7c074a6656816c048dcc95b7a`; exact URL and hash in `lib/webcam/MODEL-SOURCE.json` | Copyright 2020 Shiqi Yu; MIT, `LICENSES/YuNet-MIT.txt` |
 | Hyprland interfaces used to compile the pointer bridge | [Hyprland](https://github.com/hyprwm/Hyprland), tested 0.56.2 | BSD-3-Clause; `LICENSES/Hyprland-BSD-3-Clause.txt` |
 
