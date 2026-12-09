@@ -49,7 +49,7 @@ Review the package recipe before building. `--syncdeps` allows `makepkg` to inst
 
 **Package installation and desktop setup are separate.** Pacman installs shared files under `/usr`. `omascope setup`, run as your normal user:
 
-1. Checks for conflicting custom menu/notification plugins.
+1. Checks for conflicting custom menu plugins.
 2. Creates an isolated Python 3.12 runtime with hash-pinned NumPy and OpenCV packages.
 3. Backs up and merges your bar, menu, and Hyprland configuration.
 4. Adds the Omascope bar control and keybindings.
@@ -57,9 +57,9 @@ Review the package recipe before building. `--syncdeps` allows `makepkg` to inst
 
 Initial webcam setup requires internet access. It does not replace the system Python or OpenCV installation.
 
-### Already using a custom menu or notifications plugin?
+### Already using a custom menu plugin?
 
-Setup stops before changing files and lists the conflicting plugins. If you want Omascope's menu sizing and recording notification buttons to replace those active plugins:
+Setup stops before changing files and lists the conflicting plugins. To replace the active menu plugin with Omascope's menu:
 
 ```bash
 omascope setup --replace-shell-plugins
@@ -181,3 +181,7 @@ Tests cover countdown/discard behavior, geometry, face-framing math, settings, m
 **MIT** for Omascope's original code. Adapted Omarchy material and the YuNet model retain their MIT notices; Hyprland attribution is included. Runtime dependencies retain their own licenses. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
 
 Built by **Ben Lewies**, on the work of the Omarchy, Hyprland, Quickshell, GPU Screen Recorder, mpv, OpenCV, and NumPy communities. Omascope is an independent add-on, not an official Omarchy product.
+
+## Notification ownership
+
+Toasty is the independent notification project. Omascope no longer ships or replaces a notification daemon. It owns only `integrations/toasty/`, which supplies recording-specific Open, Open folder, and Copy file actions. Setup installs that optional adapter and migrates an existing `omascope.notifications` service entry to `toasty.notifications`; install Toasty before migrating. Other notification services are left alone.

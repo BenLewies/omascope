@@ -8,7 +8,7 @@ install:
 	cp -r lib/. $(DESTDIR)$(PREFIX)/lib/omascope/
 	find $(DESTDIR)$(PREFIX)/lib/omascope -type d -name __pycache__ -exec rm -rf {} +
 	chmod 755 $(DESTDIR)$(PREFIX)/lib/omascope/bin/*
-	cp -r plugins config $(DESTDIR)$(PREFIX)/share/omascope/
+	cp -r plugins config integrations $(DESTDIR)$(PREFIX)/share/omascope/
 	install -m644 requirements.lock $(DESTDIR)$(PREFIX)/share/omascope/requirements.lock
 	install -d $(DESTDIR)$(PREFIX)/share/licenses/omascope $(DESTDIR)$(PREFIX)/share/doc/omascope
 	install -m644 LICENSE LICENSES/* $(DESTDIR)$(PREFIX)/share/licenses/omascope/
