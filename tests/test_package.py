@@ -2,6 +2,7 @@ import argparse,hashlib,importlib.util,json,os,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'lib/webcam'))
 def load(name,path):
     spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 setup=load('setup_osr',ROOT/'lib/setup.py')

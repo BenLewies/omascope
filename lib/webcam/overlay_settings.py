@@ -4,12 +4,13 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from creator_catalog import KINDS
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', Path.home()/'.config'))/'omarchy/omascope-overlay.json'
 DEFAULT = dict(outline='flow', theme=True, primary='#3fc4de', secondary='#ee64ac',
                width=4, period=6, filter='original', intensity=50)
 CHOICES = {'outline': ('none', 'static', 'pulse', 'orbit', 'flow'),
-           'filter': ('original', 'natural', 'mono', 'warm', 'cool', 'shimmer', 'hologram', 'drift', 'comic', 'vhs', 'pixel', 'neon', 'deepfried')}
+           'filter': ('original', 'natural', 'mono', 'warm', 'cool', 'shimmer', 'hologram', 'drift', 'comic', 'vhs', 'pixel', 'neon', 'deepfried') + KINDS}
 
 
 def validate(value):
@@ -28,6 +29,8 @@ def validate(value):
     for key, low, high in (('width', 1, 10), ('period', 2, 20), ('intensity', 0, 100)):
         if type(result[key]) is not int or not low <= result[key] <= high:
             raise ValueError(f'{key} must be between {low} and {high}')
+    # Migrate values saved by the former continuous slider to the nearest preset.
+    result["intensity"] = min((25, 50, 75, 100), key=lambda value: abs(value-result["intensity"]))
     return result
 
 

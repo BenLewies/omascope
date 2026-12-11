@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.5.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.6.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -41,7 +41,7 @@ Sign in to GitHub with an account that can access the repository:
 gh repo clone BenLewies/omascope
 cd omascope
 ./scripts/build-package --syncdeps
-sudo pacman -U dist/omascope-0.1.5-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/omascope-0.1.6-1-x86_64.pkg.tar.zst
 omascope setup
 ```
 
@@ -194,6 +194,10 @@ After upgrading, run `omascope setup --skip-runtime --no-reload` to refresh the 
 
 ### Creator filters
 
-Webcam → Appearance groups filters into Clean, Stylized, Retro, and Chaos. New presets include Comic Book, Neon Ghost, Pixel Arcade, VHS Meltdown, and Deep-Fried. Set strength from 0–100%, then apply appearance. Original restores the unfiltered camera. All processing stays local. VHS and Neon Ghost respect reduced motion; neon retains only one frame of history, discarded on filter changes.
+Webcam → Appearance groups filters into Clean, Stylized, Retro, and Chaos. New presets include Comic Book, Neon Ghost, Pixel Arcade, VHS Meltdown, and Deep-Fried. Choose Subtle (25%), Balanced (50%), Strong (75%), or Full (100%) strength, then apply appearance. Original restores the unfiltered camera. All processing stays local. VHS and Neon Ghost respect reduced motion; neon retains only one frame of history, discarded on filter changes.
 
 Filter tests require NumPy (`numpy==2.2.6`, already included in the webcam runtime). Run them with the Omascope virtual environment on PATH, or install NumPy in a development virtual environment.
+
+Version 0.1.6 expands every collection: five Clean looks, five Stylized looks, five Retro looks, and six Chaos concepts (Funhouse has four separate distortions). Slit-Scan retains at most 12 uint8 frames, about 8.3 MB at 480×480; other temporal effects retain one frame. Switching effects, reducing strength to zero, changing resolution, or pausing frame delivery clears history. Reduced-motion mode uses static versions. Thermal is a brightness-based visual effect, not a temperature measurement.
+
+Values saved by the previous strength slider are read as the nearest of the four presets; applying appearance saves that preset.

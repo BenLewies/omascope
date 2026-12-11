@@ -1,6 +1,7 @@
-"""Local BGR webcam effects; a renderer owns at most one motion-history frame."""
+"""Local BGR webcam effects; bounded per-camera motion history."""
 import math
 import numpy as np
+from creator_effects import CreatorEffects, KINDS
 
 
 def _edges(image):
@@ -14,6 +15,7 @@ def _edges(image):
 
 class FilterEngine:
     def __init__(self):
+        self.creator = CreatorEffects()
         self.history = None
         self.last_time = None
         self.last_kind = None
@@ -25,11 +27,15 @@ class FilterEngine:
             self.history = None
             self.last_time = None
         self.last_kind = kind
+        if kind not in KINDS or strength == 0:
+            self.creator.reset()
         if kind == 'original' or strength == 0:
             return frame
         image = frame.astype(np.float32)
         height, width = frame.shape[:2]
-        if kind == 'natural':
+        if kind in KINDS:
+            effect = self.creator.apply(image, kind, now, animated, accent)
+        elif kind == 'natural':
             effect = (image - 128) * 1.08 + 134
         elif kind == 'mono':
             gray = image @ np.array([.114, .587, .299], dtype=np.float32)

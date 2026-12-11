@@ -10,7 +10,7 @@ ColumnLayout {
     Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
     spacing: 6
     property var revealFocus: function(item) {}
-    readonly property var families: {"clean": ["original", "natural", "mono", "warm", "cool"], "stylized": ["comic", "neon", "shimmer", "hologram", "drift"], "retro": ["pixel", "vhs"], "chaos": ["deepfried"]}
+    readonly property var families: {"clean": ["original", "natural", "mono", "warm", "cool", "studio", "golden", "cinema", "matte", "highkey"], "stylized": ["comic", "neon", "shimmer", "hologram", "drift", "rotoscope", "blueprint", "risograph", "pencil", "popart"], "retro": ["pixel", "vhs", "gameboy", "crt", "super8", "earlycam", "dither"], "chaos": ["deepfried", "thermal", "datamosh", "fisheye", "bulge", "pinch", "swirl", "slitscan", "echo", "photocopier"]}
     function familyFor(filter) {
         for (let family in families) if (families[family].indexOf(filter) >= 0) return family
         return "clean"
@@ -89,26 +89,13 @@ ColumnLayout {
             text: strings.t("filter.description." + (root.draft.filter || "original"))
             color: Commons.Color.foreground; opacity: .7; font.family: Style.font.family; font.pixelSize: Style.font.bodySmall
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: strings.t("ui.filter.strength"); color: Commons.Color.foreground; font.family: Style.font.family }
-            Text { textFormat: Text.PlainText; text: Commons.I18n.formatNumber(root.draft.intensity === undefined ? 50 : root.draft.intensity) + "%"; color: Commons.Color.foreground; font.family: Style.font.family }
-        }
-        Ui.PanelSlider {
-            Layout.fillWidth: true; minimum: 0; maximum: 100; step: 5; integer: true
-            value: root.draft.intensity === undefined ? 50 : root.draft.intensity
-            enabled: root.draft.filter !== "original"; opacity: enabled ? 1 : .4
-            activeFocusOnTab: true
+        Ui.Dropdown {
+            Layout.fillWidth: true; label: strings.t("ui.filter.strength")
+            value: String(root.draft.intensity === undefined ? 50 : root.draft.intensity)
+            enabled: root.draft.filter !== "original"
+            options: [{value:"25",label:strings.t("ui.subtle.25")},{value:"50",label:strings.t("ui.balanced.50")},{value:"75",label:strings.t("ui.strong.75")},{value:"100",label:strings.t("ui.full.100")}]
             onActiveFocusChanged: root.revealFocus(this)
-            onMoved: function(value) { root.edit("intensity", Math.round(value)) }
-            Keys.onLeftPressed: root.edit("intensity", Math.max(0, value - 5))
-            Keys.onRightPressed: root.edit("intensity", Math.min(100, value + 5))
-            Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
-                    root.edit("intensity", event.key === Qt.Key_Home ? 0 : 100)
-                    event.accepted = true
-                }
-            }
+            onChanged: function(value) { root.edit("intensity", Number(value)) }
         }
         Ui.Button {
             Layout.fillWidth: true; text: strings.t("filter.restore"); focusable: true; bordered: true

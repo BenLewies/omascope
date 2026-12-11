@@ -1,6 +1,6 @@
 # Maintainer: Ben Lewies <https://github.com/BenLewies>
 pkgname=omascope
-pkgver=0.1.5
+pkgver=0.1.6
 pkgrel=1
 pkgdesc='Omascope: local screen recording, face-tracked webcam and pointer effects for Omarchy'
 arch=('x86_64')

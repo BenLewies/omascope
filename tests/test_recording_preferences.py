@@ -4,9 +4,11 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import sys
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "lib/webcam"))
 
 def load(name, relative):
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
@@ -46,3 +48,8 @@ class RecordingPreferences(unittest.TestCase):
             path = Path(directory) / 'overlay.json'
             path.write_text('{broken')
             self.assertEqual(overlay.read(path), overlay.DEFAULT)
+
+    def test_legacy_slider_strength_snaps_to_nearest_preset(self):
+        for legacy, preset in ((0,25),(25,25),(38,50),(50,50),(74,75),(94,100),(100,100)):
+            with self.subTest(legacy=legacy):
+                self.assertEqual(overlay.validate({'intensity': legacy})['intensity'], preset)
