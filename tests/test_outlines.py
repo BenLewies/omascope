@@ -83,3 +83,14 @@ class EpicOutlines(unittest.TestCase):
         self.assertIn(f'--demuxer-rawvideo-w={CANVAS_SIZE}',command)
         self.assertIn(f'--demuxer-rawvideo-h={CANVAS_SIZE}',command)
         self.assertIn('--demuxer-rawvideo-mp-format=bgra',command)
+
+    def test_fire_has_visible_body_and_tall_tips_throughout_cycle(self):
+        # Guard the requested stronger silhouette without pinning an exact image.
+        for kind in ('inferno','phoenix','ghostfire'):
+            for time in (0,.75,1.5,3):
+                with self.subTest(kind=kind,time=time):
+                    layer=self.renderer.layer(kind,time)
+                    body=(layer[:,:,3]>100)&(self.renderer.radius>251)
+                    tips=(layer[:,:,3]>30)&(self.renderer.radius>265)
+                    self.assertGreater(body.sum(),9000)
+                    self.assertGreater(tips.sum(),1500)

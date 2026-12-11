@@ -39,21 +39,30 @@ class OutlineRenderer:
         mix = (np.sin(a-t)+1)*.5
         # A small, bounded radial region is evaluated, not the face or full frame.
         if kind in ('inferno','phoenix','ghostfire'):
-            frequency = {'inferno':19,'phoenix':13,'ghostfire':23}[kind]
-            tongues = np.maximum(0,np.sin(a*frequency-t*3)+.42*np.sin(a*31+t*2))**2
-            upward = .55+.45*np.maximum(0,-np.sin(a))
-            height = np.minimum(35, 5+tongues*19)*upward
-            flame = np.clip((height-r)/np.maximum(height,1),0,1)*(r>=0)
-            flicker = .65+.35*(.5+.5*np.sin(a*43+r*.3-t*4))
+            frequency = {'inferno':15,'phoenix':10,'ghostfire':19}[kind]
+            # Broad flame bases, pointed tips, and layered turbulence.
+            bend = a + .025*np.sin(r*.18-t*2)
+            waves = .5+.5*np.sin(bend*frequency-t*3+.55*np.sin(bend*7+t))
+            tongues = waves**.75
+            upward = .7+.3*np.maximum(0,-np.sin(a))
+            height = (13+25*tongues)*upward
+            if kind == 'phoenix':
+                height = np.minimum(39,height+7*np.maximum(0,-np.sin(a))**4)
+            elif kind == 'ghostfire':
+                height = np.minimum(39,height+3*np.sin(bend*29+t*2)**2)
+            envelope = np.clip((height-r)/np.maximum(height,1),0,1)
+            flame = envelope**.48*(r>=0)
+            flicker = .82+.18*(.5+.5*np.sin(bend*31+r*.22-t*4))
+            inner = np.clip(1-r/13,0,1)*(r>=0)
             light = np.maximum(base,flame*flicker)
-            mix = np.clip(1-r/np.maximum(height,1),0,1)
-            # Rising embers, each with a deterministic circular timeline.
-            for i in range(14):
-                phase=(t/math.tau+i/14)%1
+            light = np.maximum(light,inner*.96)
+            mix = np.clip(1-r/(height*.78),0,1)**.65
+            for i in range(22):
+                phase=(t/math.tau+i/22)%1
                 angle=i*2.399
-                ex=245*math.cos(angle)+math.sin(t+i)*3
-                ey=245*math.sin(angle)-phase*25
-                spark=np.clip(1-np.hypot(x-ex,y-ey)/2,0,1)*(1-phase)
+                ex=249*math.cos(angle)+math.sin(t+i)*4
+                ey=249*math.sin(angle)-phase*28
+                spark=np.clip(1-np.hypot(x-ex,y-ey)/2.8,0,1)*(1-phase*.7)
                 light=np.maximum(light,spark)
         elif kind == 'plasma':
             arc = 9+5*np.sin(11*a+t*2)+2*np.sin(53*a-t*4)
