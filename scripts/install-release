@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( EUID == 0 )); then
+  echo 'Run this script as your desktop user, without sudo. It asks for sudo only to install the package.' >&2
+  exit 1
+fi
+release_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+package="$release_dir/omascope-0.1.5-1-x86_64.pkg.tar.zst"
+[[ -f "$package" ]] || { echo "Missing package: $package" >&2; exit 1; }
+plugin="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/omascope.controls"
+backup="${XDG_STATE_HOME:-$HOME/.local/state}/omascope/plugin-backups/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$backup"
+[[ ! -d "$plugin" ]] || cp -a "$plugin" "$backup/"
+# Earlier overlay installers placed these files outside pacman's ownership.
+# Back them up and adopt only these exact paths; never use a wildcard overwrite.
+legacy_files=(
+  usr/lib/omascope/webcam/filters.py
+  usr/lib/omascope/webcam/outline.py
+  usr/lib/omascope/webcam/overlay_settings.py
+  usr/share/omascope/plugins/omascope.controls/OverlaySettings.qml
+)
+overwrite_args=()
+for relative in "${legacy_files[@]}"; do
+  file="/$relative"
+  [[ -e "$file" || -L "$file" ]] || continue
+  if owner=$(pacman -Qoq -- "$file" 2>/dev/null); then
+    [[ "$owner" == omascope ]] || {
+      printf 'Refusing to replace %s: owned by %s.\n' "$file" "$owner" >&2
+      exit 1
+    }
+    continue
+  fi
+  [[ -f "$file" && ! -L "$file" ]] || {
+    printf 'Refusing to replace unexpected file type: %s\n' "$file" >&2
+    exit 1
+  }
+  mkdir -p "$backup/legacy/$(dirname -- "$relative")"
+  cp -p -- "$file" "$backup/legacy/$relative"
+  overwrite_args+=(--overwrite "$relative")
+done
+sudo pacman -U "${overwrite_args[@]}" "$package"
+mkdir -p "$plugin"
+cp -a /usr/share/omascope/plugins/omascope.controls/. "$plugin/"
+omarchy plugin validate "$plugin"
+omarchy restart shell
+omarchy-shell omascope.controls open
+printf '\nOmascope 0.1.5 installed. Previous plugin: %s\n' "$backup"
+printf 'New filters: Webcam > Appearance > Filter collection. If the webcam is already open, toggle it off and on when convenient to load the new renderer.\n'
