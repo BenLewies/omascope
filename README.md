@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.6.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.7.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -41,7 +41,7 @@ Sign in to GitHub with an account that can access the repository:
 gh repo clone BenLewies/omascope
 cd omascope
 ./scripts/build-package --syncdeps
-sudo pacman -U dist/omascope-0.1.6-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/omascope-0.1.7-1-x86_64.pkg.tar.zst
 omascope setup
 ```
 
@@ -198,6 +198,12 @@ Webcam → Appearance groups filters into Clean, Stylized, Retro, and Chaos. New
 
 Filter tests require NumPy (`numpy==2.2.6`, already included in the webcam runtime). Run them with the Omascope virtual environment on PATH, or install NumPy in a development virtual environment.
 
-Version 0.1.6 expands every collection: five Clean looks, five Stylized looks, five Retro looks, and six Chaos concepts (Funhouse has four separate distortions). Slit-Scan retains at most 12 uint8 frames, about 8.3 MB at 480×480; other temporal effects retain one frame. Switching effects, reducing strength to zero, changing resolution, or pausing frame delivery clears history. Reduced-motion mode uses static versions. Thermal is a brightness-based visual effect, not a temperature measurement.
+Version 0.1.7 expands every collection: five Clean looks, five Stylized looks, five Retro looks, and six Chaos concepts (Funhouse has four separate distortions). Slit-Scan retains at most 12 uint8 frames, about 8.3 MB at 480×480; other temporal effects retain one frame. Switching effects, reducing strength to zero, changing resolution, or pausing frame delivery clears history. Reduced-motion mode uses static versions. Thermal is a brightness-based visual effect, not a temperature measurement.
 
 Values saved by the previous strength slider are read as the nearest of the four presets; applying appearance saves that preset.
+
+### Animated outlines
+
+Version 0.1.7 adds 27 looping outline styles in Elemental, Cosmic, Arcane, and Crafted collections, alongside the five Basic choices. Signature palettes, live theme colors, and custom colors are available. The existing thickness and cycle controls remain; reduced-motion mode freezes each outline into a static design. No power-up functionality is included.
+
+The renderer now outputs a 576×576 transparent canvas containing the original 480×480 camera image, with 48 pixels of room on each side for outward effects. The size control measures the entire frame, so the face appears slightly smaller at the same window size; use Larger to compensate. All styles keep the same framing when switching. Transparent edges require backdrop blur and decorations to be disabled for the webcam; fresh setup includes these window rules. Existing customized window rules are preserved by the release installer. Restart an already-open webcam after upgrading.

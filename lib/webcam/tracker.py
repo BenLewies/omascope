@@ -10,7 +10,9 @@ import subprocess
 import sys
 import time
 from framing import Framer
-from outline import Outline
+from outline import Outline, rgb
+from outline_effects import OutlineRenderer, CANVAS_SIZE, PADDING
+from outline_catalog import KINDS as OUTLINE_KINDS
 from filters import FilterEngine
 
 HERE = Path(__file__).resolve().parent
@@ -44,7 +46,7 @@ def stop():
 def player(size):
     return subprocess.Popen([
         'mpv', '--no-config', '--profile=low-latency', '--untimed', '--no-cache',
-        '--demuxer=rawvideo', '--demuxer-rawvideo-w=480', '--demuxer-rawvideo-h=480',
+        '--demuxer=rawvideo', f'--demuxer-rawvideo-w={CANVAS_SIZE}', f'--demuxer-rawvideo-h={CANVAS_SIZE}',
         '--demuxer-rawvideo-mp-format=bgra', '--demuxer-rawvideo-fps=30',
         '--vo=gpu', '--gpu-context=wayland', '--background=none', '--border-background=none',
         '--title=Omascope Webcam', f'--wayland-app-id=Omascope-Webcam-{size}',
@@ -76,6 +78,7 @@ def track(args):
     alpha = np.clip(239.5 - distance, 0, 1)
     # Draw the circular outline in the image, independent of window decorations.
     outline = Outline()
+    outline_renderer = OutlineRenderer()
     filters = FilterEngine()
     rim_width = None
     angles = np.arctan2(yy - 239.5, xx - 239.5)
@@ -110,7 +113,7 @@ def track(args):
             options = outline.settings
             crop = filters.apply(crop, options, now, outline.animated, outline.accent)
             pixels = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)
-            if options['outline'] != 'none':
+            if options['outline'] not in OUTLINE_KINDS and options['outline'] != 'none':
                 if rim_width != options['width']:
                     rim_width = options['width']
                     rim = np.clip(distance - (239.5 - rim_width), 0, 1)[:, :, None]
@@ -122,6 +125,17 @@ def track(args):
                     pixels[rim_mask, :3] * (1 - rim_weights) + rim_bgr * rim_weights
                 ).astype(np.uint8)
             pixels[:,:,3] = alpha
+            if options['outline'] in OUTLINE_KINDS:
+                palette = None
+                if options['outline_palette'] == 'theme':
+                    palette = (outline.accent[::-1], outline.secondary[::-1])
+                elif options['outline_palette'] == 'custom':
+                    palette = (rgb(options['primary'])[::-1], rgb(options['secondary'])[::-1])
+                layer = outline_renderer.layer(options['outline'], now, options['period'],
+                                               options['width'], outline.animated, palette)
+                pixels = outline_renderer.compose(crop, layer)
+            else:
+                pixels = np.pad(pixels, ((PADDING,PADDING),(PADDING,PADDING),(0,0)))
             frames += 1
             if args.probe:
                 if now-started >= args.probe:

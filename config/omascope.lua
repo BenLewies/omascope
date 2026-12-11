@@ -50,11 +50,19 @@ o.window({ class = "^Omascope-Webcam-(small|medium|large)$", title = "^Omascope 
   rounding_power = 2.0,
   border_size = 0,
   no_shadow = true,
+  no_blur = true,
   keep_aspect_ratio = true,
 })
 for name, diameter in pairs({ small = "monitor_h*9/50", medium = "monitor_h/4", large = "monitor_h*27/80" }) do
   o.window("^Omascope-Webcam-" .. name .. "$", {
     size = { "(" .. diameter .. ")", "(" .. diameter .. ")" },
     move = { "(monitor_w-(" .. diameter .. ")-40)", "(monitor_h-(" .. diameter .. ")-40)" },
+  })
+end
+
+-- Transparent particles must not acquire a titlebar from optional hyprbars.
+if hl.plugin and hl.plugin.hyprbars then
+  o.window("^Omascope-Webcam-(small|medium|large)$", {
+    ["hyprbars:no_bar"] = true,
   })
 end

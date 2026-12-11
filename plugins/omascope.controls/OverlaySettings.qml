@@ -20,6 +20,18 @@ ColumnLayout {
             return {value: value, label: strings.t("filter." + value)}
         })
     }
+    readonly property var outlineFamilies: {"basic": ["none", "static", "pulse", "orbit", "flow"], "elemental": ["inferno", "phoenix", "ghostfire", "plasma", "solar", "aurora", "frost", "thunder", "lava"], "cosmic": ["blackhole", "eventhorizon", "celestial", "prismatic"], "arcane": ["runes", "symbiote", "dragon", "bioluminescent", "ink", "spectral"], "crafted": ["chrome", "glitch", "comet", "shattered", "reactor", "blossom", "relic", "paper"]}
+    function outlineFamily() {
+        for (let family in outlineFamilies) if (outlineFamilies[family].indexOf(draft.outline) >= 0) return family
+        return "basic"
+    }
+    function outlineOptions() {
+        return outlineFamilies[outlineFamily()].map(function(value) {
+            return {value: value, label: strings.t("outline." + value)}
+        })
+    }
+    readonly property bool epicOutline: outlineFamily() !== "basic"
+    readonly property bool customOutline: epicOutline ? draft.outline_palette === "custom" : draft.theme === false
     property var draft: ({})
     property bool ready: false
     property bool dirty: false
@@ -48,14 +60,32 @@ ColumnLayout {
     Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: strings.t("ui.style.your.webcam.here.then.apply.changes.the.appearance.is.included.in.your.recording"); color: Commons.Color.foreground; opacity: .7; font.pixelSize: 12; font.family: Style.font.family }
     ColumnLayout {
         Layout.fillWidth: true; enabled: root.ready && !request.running; spacing: 6
-        Ui.Dropdown { onActiveFocusChanged: root.revealFocus(this);
+        Ui.Dropdown {
+            Layout.fillWidth: true; label: strings.t("outline.collection"); value: root.outlineFamily()
+            options: [{value:"basic",label:strings.t("outline.family.basic")},{value:"elemental",label:strings.t("outline.family.elemental")},{value:"cosmic",label:strings.t("outline.family.cosmic")},{value:"arcane",label:strings.t("outline.family.arcane")},{value:"crafted",label:strings.t("outline.family.crafted")}]
+            onActiveFocusChanged: root.revealFocus(this)
+            onChanged: function(value) { root.edit("outline", root.outlineFamilies[value][0]) }
+        }
+        Ui.Dropdown {
             Layout.fillWidth: true; label: strings.t("ui.outline"); value: root.draft.outline || "flow"
-            options: [{value:"none",label:strings.t("ui.none")},{value:"static",label:strings.t("ui.static")},{value:"pulse",label:strings.t("ui.brightness.pulse")},{value:"orbit",label:strings.t("ui.orbiting.highlight")},{value:"flow",label:strings.t("ui.color.flow.orbit")}]
+            options: root.outlineOptions()
+            onActiveFocusChanged: root.revealFocus(this)
             onChanged: function(value) { root.edit("outline", value) }
         }
-        Ui.Toggle { onActiveFocusChanged: root.revealFocus(this); Layout.fillWidth: true; label: strings.t("ui.use.theme.colors"); checked: root.draft.theme === true; enabled: root.draft.outline !== "none"; onClicked: root.edit("theme", !root.draft.theme) }
+        Text {
+            Layout.fillWidth: true; visible: root.epicOutline; textFormat: Text.PlainText; wrapMode: Text.WordWrap
+            text: root.epicOutline ? strings.t("outline.description." + root.draft.outline) : ""
+            color: Commons.Color.foreground; opacity: .7; font.family: Style.font.family; font.pixelSize: Style.font.bodySmall
+        }
+        Ui.Dropdown {
+            Layout.fillWidth: true; visible: root.epicOutline; label: strings.t("outline.colors"); value: root.draft.outline_palette || "style"
+            options: [{value:"style",label:strings.t("outline.palette.style")},{value:"theme",label:strings.t("outline.palette.theme")},{value:"custom",label:strings.t("outline.palette.custom")}]
+            onActiveFocusChanged: root.revealFocus(this)
+            onChanged: function(value) { root.edit("outline_palette", value) }
+        }
+        Ui.Toggle { onActiveFocusChanged: root.revealFocus(this); Layout.fillWidth: true; visible: !root.epicOutline; label: strings.t("ui.use.theme.colors"); checked: root.draft.theme === true; enabled: root.draft.outline !== "none"; onClicked: root.edit("theme", !root.draft.theme) }
         RowLayout {
-            Layout.fillWidth: true; visible: root.draft.theme === false && root.draft.outline !== "none"
+            Layout.fillWidth: true; visible: root.customOutline && root.draft.outline !== "none"
             Ui.TextField { onActiveFocusChanged: root.revealFocus(this); Layout.fillWidth: true; text: root.draft.primary || ""; placeholderText: strings.t("ui.primary.rrggbb"); onTextEdited: root.edit("primary", text) }
             Ui.TextField { onActiveFocusChanged: root.revealFocus(this); Layout.fillWidth: true; text: root.draft.secondary || ""; placeholderText: strings.t("ui.secondary.rrggbb"); onTextEdited: root.edit("secondary", text) }
         }

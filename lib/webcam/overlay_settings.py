@@ -5,11 +5,13 @@ from pathlib import Path
 import sys
 import tempfile
 from creator_catalog import KINDS
+from outline_catalog import KINDS as OUTLINE_KINDS
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', Path.home()/'.config'))/'omarchy/omascope-overlay.json'
 DEFAULT = dict(outline='flow', theme=True, primary='#3fc4de', secondary='#ee64ac',
-               width=4, period=6, filter='original', intensity=50)
-CHOICES = {'outline': ('none', 'static', 'pulse', 'orbit', 'flow'),
+               width=4, period=6, filter='original', intensity=50, outline_palette='style')
+CHOICES = {'outline': ('none', 'static', 'pulse', 'orbit', 'flow') + OUTLINE_KINDS,
+           'outline_palette': ('style', 'theme', 'custom'),
            'filter': ('original', 'natural', 'mono', 'warm', 'cool', 'shimmer', 'hologram', 'drift', 'comic', 'vhs', 'pixel', 'neon', 'deepfried') + KINDS}
 
 
