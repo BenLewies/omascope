@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 from framing import Framer
+from outline import Outline
+from filters import apply as apply_filter
 
 HERE = Path(__file__).resolve().parent
 RUNTIME = Path(os.environ.get('XDG_RUNTIME_DIR', f'/tmp/webcam-{os.getuid()}')) / 'omascope-webcam'
@@ -70,7 +72,12 @@ def track(args):
     last_detection = 0
     started = time.monotonic()
     yy, xx = np.mgrid[:480, :480]
-    alpha = np.clip((239.5 - np.hypot(xx-239.5, yy-239.5)), 0, 1)
+    distance = np.hypot(xx-239.5, yy-239.5)
+    alpha = np.clip(239.5 - distance, 0, 1)
+    # Draw the circular outline in the image, independent of window decorations.
+    outline = Outline()
+    rim_width = None
+    angles = np.arctan2(yy - 239.5, xx - 239.5)
     alpha = np.asarray(alpha * 255, dtype=np.uint8)
     try:
         while True:
@@ -98,7 +105,21 @@ def track(args):
             crop = cv2.resize(frame[y:y+side, x:x+side], (480,480), interpolation=cv2.INTER_AREA)
             # Mirror the displayed crop after tracking so face coordinates stay consistent.
             crop = cv2.flip(crop, 1)
+            outline.refresh(now)
+            options = outline.settings
+            crop = apply_filter(crop, options, now, outline.animated, outline.accent)
             pixels = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)
+            if options['outline'] != 'none':
+                if rim_width != options['width']:
+                    rim_width = options['width']
+                    rim = np.clip(distance - (239.5 - rim_width), 0, 1)[:, :, None]
+                    rim_mask = (rim[:, :, 0] > 0) & (alpha > 0)
+                    rim_weights = rim[rim_mask]
+                    rim_angles = angles[rim_mask]
+                rim_bgr = outline.colors(now, rim_angles)
+                pixels[rim_mask, :3] = np.rint(
+                    pixels[rim_mask, :3] * (1 - rim_weights) + rim_bgr * rim_weights
+                ).astype(np.uint8)
             pixels[:,:,3] = alpha
             frames += 1
             if args.probe:

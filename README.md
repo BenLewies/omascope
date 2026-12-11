@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.2.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.4.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -41,7 +41,7 @@ Sign in to GitHub with an account that can access the repository:
 gh repo clone BenLewies/omascope
 cd omascope
 ./scripts/build-package --syncdeps
-sudo pacman -U dist/omascope-0.1.2-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/omascope-0.1.4-1-x86_64.pkg.tar.zst
 omascope setup
 ```
 
@@ -185,3 +185,9 @@ Built by **Ben Lewies**, on the work of the Omarchy, Hyprland, Quickshell, GPU S
 ## Notification ownership
 
 Toasty is the independent notification project. Omascope no longer ships or replaces a notification daemon. It owns only `integrations/toasty/`, which supplies recording-specific Open, Open folder, and Copy file actions. Setup installs that optional adapter and migrates an existing `omascope.notifications` service entry to `toasty.notifications`; install Toasty before migrating. Other notification services are left alone.
+
+## Recording panel
+
+The bar panel separates **Record**, **Webcam**, and **Settings**. Capture and audio choices live in Record; webcam placement and appearance live in Webcam; encoding, an optional 15-second quality test, and the recordings folder live in Settings. Start, pause, and stop/save remain visible while scrolling. Discard retains its confirmation dialog.
+
+After upgrading, run `omascope setup --skip-runtime --no-reload` to refresh the user plugin copy, then `omarchy restart shell` if the old panel is still cached. Settings and recordings are preserved.

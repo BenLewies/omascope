@@ -33,7 +33,9 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(control.settings()['folder'],str(folder))
     def test_start_flags(self):
         self.assertEqual(control.start_args(dict(capture='region',desktop_audio=False,microphone=False,webcam=False)),[])
-        self.assertEqual(control.start_args(control.DEFAULT),['--fullscreen','--with-desktop-audio','--with-microphone-audio','--with-webcam'])
+        args=control.start_args(control.DEFAULT)
+        self.assertEqual(args[:-1],['--fullscreen','--with-desktop-audio','--with-microphone-audio','--with-webcam'])
+        self.assertEqual(json.loads(args[-1].removeprefix('--encoding=')), control.DEFAULT['encoding'])
     def test_geometry_roundtrip_and_removed_monitor(self):
         m=dict(name='A',id=0,x=-1920,y=0,width=1920,height=1080,scale=1)
         saved=geometry.saved_geometry(dict(at=[-1700,301],size=[359,359]),m)

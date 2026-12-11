@@ -85,7 +85,7 @@ def current():
         if state.get('phase') in ('recording', 'paused') and state.get('session') == recording:
             return state
         return {'token': f"{recording['pid']}:{recording['ticks']}", 'phase': 'recording', 'session': recording}
-    if state.get('phase') == 'countdown' and process(state.get('owner', 0)):
+    if state.get('phase') in ('countdown', 'processing') and process(state.get('owner', 0)):
         return state
     return {}
 
@@ -144,6 +144,13 @@ def countdown(token, area):
 
 def start(args):
     with locked():
+        try:
+            test = json.loads((ROOT / 'test.json').read_text())
+        except (OSError, ValueError):
+            test = {}
+        if test.get('phase') == 'running' and test.get('owner') != os.getpid() and process(test.get('owner', 0)):
+            notify('An encoding test is running', 'Wait for the sample to finish.')
+            return
         if current():
             notify('A recording is already active', 'Use Alt + Print to stop and save.')
             return
@@ -180,6 +187,7 @@ def start(args):
             session = active()
             if session:
                 save({'token': token, 'phase': 'recording', 'session': session})
+                return token
             else:
                 clear()
                 notify('Omascope could not start', 'Check the camera and recording settings.')
@@ -191,15 +199,18 @@ def start(args):
                 clear()
         raise
 
-def menu():
+def menu(expected_token=None):
     with locked():
         state = current()
-        if state.get('phase') == 'countdown':
+        if expected_token is not None and state.get('token') != expected_token:
+            return False
+        if state.get('phase') in ('countdown', 'processing'):
             return
         if state.get('phase') in ('recording', 'paused'):
-            run(RECORDER, '--stop-recording', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            save(dict(state, phase='processing', owner=os.getpid()))
+            result = run(RECORDER, '--stop-recording', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             clear()
-            return
+            return result.returncode == 0
     run('omarchy-menu', 'toggle', 'trigger.capture.screenrecord')
 
 def set_recorder_paused(session, paused):
