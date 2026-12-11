@@ -11,7 +11,7 @@ import sys
 import time
 from framing import Framer
 from outline import Outline
-from filters import apply as apply_filter
+from filters import FilterEngine
 
 HERE = Path(__file__).resolve().parent
 RUNTIME = Path(os.environ.get('XDG_RUNTIME_DIR', f'/tmp/webcam-{os.getuid()}')) / 'omascope-webcam'
@@ -76,6 +76,7 @@ def track(args):
     alpha = np.clip(239.5 - distance, 0, 1)
     # Draw the circular outline in the image, independent of window decorations.
     outline = Outline()
+    filters = FilterEngine()
     rim_width = None
     angles = np.arctan2(yy - 239.5, xx - 239.5)
     alpha = np.asarray(alpha * 255, dtype=np.uint8)
@@ -107,7 +108,7 @@ def track(args):
             crop = cv2.flip(crop, 1)
             outline.refresh(now)
             options = outline.settings
-            crop = apply_filter(crop, options, now, outline.animated, outline.accent)
+            crop = filters.apply(crop, options, now, outline.animated, outline.accent)
             pixels = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)
             if options['outline'] != 'none':
                 if rim_width != options['width']:

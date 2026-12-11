@@ -10,6 +10,16 @@ ColumnLayout {
     Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
     spacing: 6
     property var revealFocus: function(item) {}
+    readonly property var families: {"clean": ["original", "natural", "mono", "warm", "cool"], "stylized": ["comic", "neon", "shimmer", "hologram", "drift"], "retro": ["pixel", "vhs"], "chaos": ["deepfried"]}
+    function familyFor(filter) {
+        for (let family in families) if (families[family].indexOf(filter) >= 0) return family
+        return "clean"
+    }
+    function filterOptions() {
+        return families[familyFor(draft.filter)].map(function(value) {
+            return {value: value, label: strings.t("filter." + value)}
+        })
+    }
     property var draft: ({})
     property bool ready: false
     property bool dirty: false
@@ -62,15 +72,49 @@ ColumnLayout {
                 onChanged: function(value) { root.edit("period", Number(value)) }
             }
         }
-        Ui.Dropdown { onActiveFocusChanged: root.revealFocus(this);
+        Ui.Dropdown {
+            Layout.fillWidth: true; label: strings.t("filter.family"); value: root.familyFor(root.draft.filter)
+            options: [{value:"clean",label:strings.t("family.clean")},{value:"stylized",label:strings.t("family.stylized")},{value:"retro",label:strings.t("family.retro")},{value:"chaos",label:strings.t("family.chaos")}]
+            onActiveFocusChanged: root.revealFocus(this)
+            onChanged: function(value) { root.edit("filter", root.families[value][0]) }
+        }
+        Ui.Dropdown {
             Layout.fillWidth: true; label: strings.t("ui.camera.filter"); value: root.draft.filter || "original"
-            options: [{value:"original",label:strings.t("ui.original.no.filter")},{value:"natural",label:strings.t("ui.natural")},{value:"mono",label:strings.t("ui.black.and.white")},{value:"warm",label:strings.t("ui.warm")},{value:"cool",label:strings.t("ui.cool")},{value:"shimmer",label:strings.t("ui.shimmer.animated")},{value:"hologram",label:strings.t("ui.hologram.animated")},{value:"drift",label:strings.t("ui.theme.color.drift.animated")}]
+            options: root.filterOptions()
+            onActiveFocusChanged: root.revealFocus(this)
             onChanged: function(value) { root.edit("filter", value) }
         }
-        Ui.Dropdown { onActiveFocusChanged: root.revealFocus(this);
-            Layout.fillWidth: true; label: strings.t("ui.filter.strength"); value: String(root.draft.intensity === undefined ? 50 : root.draft.intensity); enabled: root.draft.filter !== "original"
-            options: [{value:"25",label:strings.t("ui.subtle.25")},{value:"50",label:strings.t("ui.balanced.50")},{value:"75",label:strings.t("ui.strong.75")},{value:"100",label:strings.t("ui.full.100")}]
-            onChanged: function(value) { root.edit("intensity", Number(value)) }
+        Text {
+            Layout.fillWidth: true; textFormat: Text.PlainText; wrapMode: Text.WordWrap
+            text: strings.t("filter.description." + (root.draft.filter || "original"))
+            color: Commons.Color.foreground; opacity: .7; font.family: Style.font.family; font.pixelSize: Style.font.bodySmall
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: strings.t("ui.filter.strength"); color: Commons.Color.foreground; font.family: Style.font.family }
+            Text { textFormat: Text.PlainText; text: Commons.I18n.formatNumber(root.draft.intensity === undefined ? 50 : root.draft.intensity) + "%"; color: Commons.Color.foreground; font.family: Style.font.family }
+        }
+        Ui.PanelSlider {
+            Layout.fillWidth: true; minimum: 0; maximum: 100; step: 5; integer: true
+            value: root.draft.intensity === undefined ? 50 : root.draft.intensity
+            enabled: root.draft.filter !== "original"; opacity: enabled ? 1 : .4
+            activeFocusOnTab: true
+            onActiveFocusChanged: root.revealFocus(this)
+            onMoved: function(value) { root.edit("intensity", Math.round(value)) }
+            Keys.onLeftPressed: root.edit("intensity", Math.max(0, value - 5))
+            Keys.onRightPressed: root.edit("intensity", Math.min(100, value + 5))
+            Keys.onPressed: function(event) {
+                if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                    root.edit("intensity", event.key === Qt.Key_Home ? 0 : 100)
+                    event.accepted = true
+                }
+            }
+        }
+        Ui.Button {
+            Layout.fillWidth: true; text: strings.t("filter.restore"); focusable: true; bordered: true
+            enabled: root.draft.filter !== "original"
+            onActiveFocusChanged: root.revealFocus(this)
+            onClicked: { root.edit("filter", "original"); root.submit("save") }
         }
         RowLayout {
             Layout.fillWidth: true

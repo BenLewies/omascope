@@ -9,7 +9,7 @@ CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', Path.home()/'.config'))/'omarchy
 DEFAULT = dict(outline='flow', theme=True, primary='#3fc4de', secondary='#ee64ac',
                width=4, period=6, filter='original', intensity=50)
 CHOICES = {'outline': ('none', 'static', 'pulse', 'orbit', 'flow'),
-           'filter': ('original', 'natural', 'mono', 'warm', 'cool', 'shimmer', 'hologram', 'drift')}
+           'filter': ('original', 'natural', 'mono', 'warm', 'cool', 'shimmer', 'hologram', 'drift', 'comic', 'vhs', 'pixel', 'neon', 'deepfried')}
 
 
 def validate(value):

@@ -1,6 +1,6 @@
 # Maintainer: Ben Lewies <https://github.com/BenLewies>
 pkgname=omascope
-pkgver=0.1.4
+pkgver=0.1.5
 pkgrel=1
 pkgdesc='Omascope: local screen recording, face-tracked webcam and pointer effects for Omarchy'
 arch=('x86_64')
@@ -8,6 +8,7 @@ url='https://github.com/BenLewies/omascope'
 license=('MIT' 'BSD-3-Clause')
 depends=('omarchy>=4.0' 'hyprland>=0.56' 'quickshell' 'python' 'bash' 'gpu-screen-recorder>=6.1.0' 'mpv' 'ffmpeg' 'jq' 'wl-clipboard' 'xdg-utils' 'uv' 'clang' 'pkgconf')
 makedepends=('git' 'make')
+checkdepends=('python-numpy')
 source=("omascope::git+https://github.com/BenLewies/omascope.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 
