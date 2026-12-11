@@ -29,42 +29,61 @@ class OutlineRenderer:
         self.y = y[self.mask]-center
         self.face_alpha = np.clip(239.5-radius[PADDING:PADDING+FACE_SIZE,PADDING:PADDING+FACE_SIZE],0,1)
 
+    def _fire_layer(self,kind,now,period=6,width=4,animated=True,palette=None):
+        t=(now%period)/period*math.tau if animated else 0
+        n=CANVAS_SIZE; center=(n-1)/2
+        opacity=np.zeros((n,n),np.float32)
+        warmth=np.zeros((n,n),np.float32)
+        count={'inferno':24,'phoenix':20,'ghostfire':28}[kind]
+        for i in range(count):
+            angle=i*math.tau/count+.035*math.sin(i*2.399)
+            bx=center+238*math.cos(angle); by=center+238*math.sin(angle)
+            bias=.4+.6*max(0,math.sin(angle))
+            pulse=.8+.2*math.sin(t*2+i*2.399)*math.sin(t+i*.71)
+            height=(205 if kind=='ghostfire' else 265 if kind=='phoenix' else 235)*bias*pulse*(.72+.28*abs(math.sin(i*2.399)))+25
+            breadth=(20 if kind=='ghostfire' else 28 if kind=='phoenix' else 24)+width*.5
+            x0=max(0,int(bx-breadth-18)); x1=min(n,int(bx+breadth+19))
+            y0=max(0,int(by-height-2)); y1=min(n,int(by+2))
+            y,x=np.mgrid[y0:y1,x0:x1].astype(np.float32)
+            z=(by-y)/height
+            # Roots never change location. Sway stays within each upright plume.
+            sway=np.sin(np.clip(z,0,1)*math.pi)*(11*np.sin(z*5-t*2+i*1.7)+4*np.sin(z*11-t*3+i))
+            spread=(2+breadth*np.clip(1-z,0,1)**.8)*(.88+.12*np.sin(z*9-t*2+i))
+            cross=np.clip(1-np.abs(x-bx-sway)/spread,0,1)
+            plume=cross**.55*np.clip((1-z)*3,0,1)*np.clip((z+.025)/.07,0,1)*(z<=1)
+            core=np.clip(cross*(1-z*.75),0,1)
+            region=opacity[y0:y1,x0:x1]; colors=warmth[y0:y1,x0:x1]
+            stronger=plume>region
+            colors[stronger]=core[stronger]
+            np.maximum(region,plume*.94,out=region)
+        ring=np.clip(1-np.abs(self.radius-239.5)/max(width,3),0,1)
+        core=ring>opacity
+        warmth[core]=1
+        opacity=np.maximum(opacity,ring)
+        # Keep the outer canvas transparent, but permit flames over the face.
+        opacity*=np.clip((281-self.radius)/8,0,1)
+        first,second=PALETTES[kind]
+        def bgr(value):return np.array([int(value[j:j+2],16) for j in (5,3,1)],np.float32)
+        first,second=(bgr(first),bgr(second)) if palette is None else palette
+        color=np.asarray(first)*(1-warmth[:,:,None])+np.asarray(second)*warmth[:,:,None]
+        result=np.zeros((n,n,4),np.uint8)
+        result[:,:,:3]=np.clip(color,0,255).astype(np.uint8)
+        result[:,:,3]=np.rint(opacity*255).astype(np.uint8)
+        return result
+
+
     def layer(self, kind, now, period=6, width=4, animated=True, palette=None):
         if kind not in KINDS:
             raise ValueError('Unknown outline style')
+        if kind in ('inferno','phoenix','ghostfire'):
+            return self._fire_layer(kind,now,period,width,animated,palette)
         t = (now % period)/period*math.tau if animated else 0.
         r,a,x,y = self.r,self.a,self.x,self.y
         base = _band(r,0,max(1,width))
         light = base*.65
         mix = (np.sin(a-t)+1)*.5
         # A small, bounded radial region is evaluated, not the face or full frame.
-        if kind in ('inferno','phoenix','ghostfire'):
-            frequency = {'inferno':15,'phoenix':10,'ghostfire':19}[kind]
-            # Broad flame bases, pointed tips, and layered turbulence.
-            bend = a + .025*np.sin(r*.18-t*2)
-            waves = .5+.5*np.sin(bend*frequency-t*3+.55*np.sin(bend*7+t))
-            tongues = waves**.75
-            upward = .7+.3*np.maximum(0,-np.sin(a))
-            height = (13+25*tongues)*upward
-            if kind == 'phoenix':
-                height = np.minimum(39,height+7*np.maximum(0,-np.sin(a))**4)
-            elif kind == 'ghostfire':
-                height = np.minimum(39,height+3*np.sin(bend*29+t*2)**2)
-            envelope = np.clip((height-r)/np.maximum(height,1),0,1)
-            flame = envelope**.48*(r>=0)
-            flicker = .82+.18*(.5+.5*np.sin(bend*31+r*.22-t*4))
-            inner = np.clip(1-r/13,0,1)*(r>=0)
-            light = np.maximum(base,flame*flicker)
-            light = np.maximum(light,inner*.96)
-            mix = np.clip(1-r/(height*.78),0,1)**.65
-            for i in range(22):
-                phase=(t/math.tau+i/22)%1
-                angle=i*2.399
-                ex=249*math.cos(angle)+math.sin(t+i)*4
-                ey=249*math.sin(angle)-phase*28
-                spark=np.clip(1-np.hypot(x-ex,y-ey)/2.8,0,1)*(1-phase*.7)
-                light=np.maximum(light,spark)
-        elif kind == 'plasma':
+        if kind == 'plasma':
             arc = 9+5*np.sin(11*a+t*2)+2*np.sin(53*a-t*4)
             light=np.maximum(base*.4,_band(r,arc,1.7))
             light=np.maximum(light,_band(r,arc+4,5)*.2)
@@ -230,11 +249,13 @@ class OutlineRenderer:
         region[:,:,:3]=face
         region[:,:,3]=np.rint(self.face_alpha*255).astype(np.uint8)
         if layer is not None:
+            # Fire may cover the face; other styles retain their annular masks.
+            mask = layer[:,:,3] > 0
             # Straight-alpha source-over; retain translucent particles outside the circle.
-            sa=layer[self.mask,3:4].astype(np.float32)/255
-            da=canvas[self.mask,3:4].astype(np.float32)/255
+            sa=layer[mask,3:4].astype(np.float32)/255
+            da=canvas[mask,3:4].astype(np.float32)/255
             alpha=sa+da*(1-sa)
-            color=(layer[self.mask,:3]*sa+canvas[self.mask,:3]*da*(1-sa))/np.maximum(alpha,1e-6)
-            canvas[self.mask,:3]=np.rint(color).astype(np.uint8)
-            canvas[self.mask,3]=np.rint(alpha[:,0]*255).astype(np.uint8)
+            color=(layer[mask,:3]*sa+canvas[mask,:3]*da*(1-sa))/np.maximum(alpha,1e-6)
+            canvas[mask,:3]=np.rint(color).astype(np.uint8)
+            canvas[mask,3]=np.rint(alpha[:,0]*255).astype(np.uint8)
         return canvas
