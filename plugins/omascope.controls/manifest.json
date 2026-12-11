@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "omascope.controls",
   "name": "Omascope Recording controls",
-  "version": "1.4.1",
+  "version": "1.4.0",
   "author": "Ben Lewies",
   "description": "Recording settings, capture controls and webcam positioning",
   "kinds": [

@@ -4,7 +4,7 @@ import os,sys
 LIB='/usr/lib/omascope'
 action=sys.argv[1] if len(sys.argv)>1 else 'panel'
 if action in ('--help','-h','help'):
-    print('Omascope 0.1.9\nCommands: setup, setup-runtime, disable, panel, start, stop, pause, discard, webcam, folder, status\nSetup: --replace-shell-plugins (opt in to replacing existing clones)')
+    print('Omascope 0.1.8\nCommands: setup, setup-runtime, disable, panel, start, stop, pause, discard, webcam, folder, status\nSetup: --replace-shell-plugins (opt in to replacing existing clones)')
     sys.exit(0)
 if action in ('setup','setup-runtime','disable'):
     os.execv('/usr/bin/python3',['python3',LIB+'/setup.py',*sys.argv[1:]])
