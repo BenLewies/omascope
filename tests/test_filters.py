@@ -112,7 +112,7 @@ class TemporalCollections(unittest.TestCase):
         import json, re
         import overlay_settings
         ui = (ROOT/'plugins/omascope.controls/OverlaySettings.qml').read_text()
-        groups = json.loads(re.search(r'readonly property var families: (.*)', ui)[1])
+        groups = json.JSONDecoder().raw_decode(re.search(r'readonly property var families:\s*([\s\S]*)', ui)[1])[0]
         listed = [kind for group in groups.values() for kind in group]
         self.assertEqual(set(listed), set(overlay_settings.CHOICES['filter']))
         self.assertEqual(len(listed), len(set(listed)))

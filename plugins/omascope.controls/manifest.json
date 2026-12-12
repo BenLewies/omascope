@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "omascope.controls",
-  "name": "Omascope Recording controls",
-  "version": "1.4.0",
+  "name": "OmaScope",
+  "version": "1.5.0",
   "author": "Ben Lewies",
-  "description": "Recording settings, capture controls and webcam positioning",
+  "description": "Record your screen, voice and webcam with simple controls",
   "kinds": [
     "bar-widget"
   ],
@@ -12,7 +12,7 @@
     "barWidget": "SettingsPanel.qml"
   },
   "barWidget": {
-    "displayName": "Omascope Recording controls",
+    "displayName": "OmaScope",
     "description": "Record, save, discard and adjust your webcam",
     "category": "Utilities",
     "allowMultiple": false,

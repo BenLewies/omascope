@@ -6,6 +6,7 @@ Omascope's original code is MIT licensed. Upstream ownership and terms are retai
 |---|---|---|
 | Adapted recording/resizing scripts, shell menu plugin, window rules | [Omarchy](https://github.com/basecamp/omarchy), installed 4.0.4 sources | Copyright David Heinemeier Hansson; MIT, `LICENSES/Omarchy-MIT.txt` |
 | YuNet model `face_detection_yunet_2023mar.onnx` | OpenCV Zoo commit `f12e12798e8314f7c074a6656816c048dcc95b7a`; exact URL and hash in `lib/webcam/MODEL-SOURCE.json` | Copyright 2020 Shiqi Yu; MIT, `LICENSES/YuNet-MIT.txt` |
+| Toolbar and icon components | Yogurt Bar by Ben Lewies, adapted from the installed `bjl.yogurt` plugin | Copyright 2026 Ben Lewies; MIT, `plugins/omascope.controls/LICENSE` |
 | Hyprland interfaces used to compile the pointer bridge | [Hyprland](https://github.com/hyprwm/Hyprland), tested 0.56.2 | BSD-3-Clause; `LICENSES/Hyprland-BSD-3-Clause.txt` |
 
 The recorder implementation, UI, model, and bridge are separate components. Installing runtime dependencies does not relicense those dependencies under Omascope's MIT license.

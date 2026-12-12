@@ -5,7 +5,7 @@ if (( EUID == 0 )); then
   exit 1
 fi
 release_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-package="$release_dir/omascope-0.1.8-1-x86_64.pkg.tar.zst"
+package="$release_dir/omascope-0.1.10-1-x86_64.pkg.tar.zst"
 [[ -f "$package" ]] || { echo "Missing package: $package" >&2; exit 1; }
 plugin="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/omascope.controls"
 backup="${XDG_STATE_HOME:-$HOME/.local/state}/omascope/plugin-backups/$(date +%Y%m%d-%H%M%S)"
@@ -42,7 +42,7 @@ sudo pacman -U "${overwrite_args[@]}" "$package"
 mkdir -p "$plugin"
 cp -a /usr/share/omascope/plugins/omascope.controls/. "$plugin/"
 omarchy plugin validate "$plugin"
-omarchy restart shell
+omarchy-shell shell reloadPlugins
 omarchy-shell omascope.controls open
-printf '\nOmascope 0.1.8 installed. Previous plugin: %s\n' "$backup"
-printf 'New filters: Webcam > Appearance > Filter collection. If the webcam is already open, toggle it off and on when convenient to load the new renderer.\n'
+printf '\nOmascope 0.1.10 installed. Previous plugin: %s\n' "$backup"
+printf 'Updated bar controls: Record, Audio, Mic, Camera; Recordings, Webcam, and Settings in the icon toolbar.\n'

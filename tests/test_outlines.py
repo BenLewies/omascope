@@ -19,7 +19,7 @@ class EpicOutlines(unittest.TestCase):
 
     def test_catalog_matches_ui_and_settings(self):
         ui=(ROOT/'plugins/omascope.controls/OverlaySettings.qml').read_text()
-        groups=json.loads(re.search(r'readonly property var outlineFamilies: (.*)',ui)[1])
+        groups=json.JSONDecoder().raw_decode(re.search(r'readonly property var outlineFamilies:\s*([\s\S]*)',ui)[1])[0]
         listed=[key for group in groups.values() for key in group]
         self.assertEqual(set(listed),set(overlay_settings.CHOICES['outline']))
         self.assertEqual(len(listed),len(set(listed)))

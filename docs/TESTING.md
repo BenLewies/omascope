@@ -57,3 +57,10 @@ This is an installation and headless runtime test, not a complete Omarchy deskto
 Before a public release, test a clean booted Omarchy installation, upgraded installations with custom shell plugins, different monitor scales/layouts, other webcams, and both recording modes. ARM, non-Omarchy desktops, system OpenCV 5, and arbitrary older/newer Hyprland or Quickshell versions are not validated.
 
 The package has not been installed over the developer's working live configuration. Stop recordings before installation, updates, or rollback.
+
+## 0.1.10 bar-panel redesign
+
+- All 66 unit tests pass using the existing Python 3.12 / NumPy 2.2.6 webcam environment.
+- Package builds and runs its check phase successfully. Local builds used `--nodeps` because NumPy is supplied by that environment rather than the system `python-numpy` package; runtime dependencies were already present.
+- Plugin manifest validation and QML syntax checks pass. Isolated desktop previews of home, webcam, settings and paused states render without QML warnings or errors; the installed bar widget also renders successfully.
+- This change retains the recorder backend. A new end-to-end screen/audio/webcam recording was not performed for this UI release.
