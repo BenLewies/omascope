@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.11.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.11.** An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Demo](#watch-the-demo) · [Screenshots](#recording-controls) · [Features](#what-you-get) · [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -30,7 +30,7 @@ Recorded with Omascope on **14 December 2026**. The playback copy uses H.264/AAC
 | 2:29 | Creator filter controls and live camera effects |
 | 3:20 | Flame outline and pointer halo |
 
-> The demo shows the latest local desktop build, including automatic saving of appearance settings. The published **v0.1.11 package still uses Apply/Save buttons**. Attaching this demo to its downloads does not change that package. This repository and its demo downloads currently require GitHub access.
+> The demo shows the latest local desktop build, including automatic saving of appearance settings. The published **v0.1.11 package still uses Apply/Save buttons**. Attaching this demo to its downloads does not change that package.
 
 ## What you get
 
@@ -85,9 +85,13 @@ The optional **15-second test** uses your selected capture, audio, and webcam se
 
 You need an existing **Omarchy 4 desktop on x86_64**. Omascope builds on Omarchy's shell and recording tools; it is not a standalone desktop recorder for arbitrary Linux environments.
 
-### From this private repository
+### Manual setup
 
-Sign in to GitHub with an account that can access the repository:
+Omascope is a desktop-bar plugin with a packaged recording backend. **Installing the bar plugin alone is not sufficient.** It needs the helpers in `/usr/lib/omascope`, the native pointer bridge, and an isolated Python webcam runtime. The Plugin Library submission requests **manual-setup**; it does not claim verification or approval.
+
+The root manifest exposes `omascope.controls`. The nested controls and menu folders are bundled package components, not separate library submissions.
+
+### Build and install from source
 
 ```bash
 gh repo clone BenLewies/omascope
@@ -99,7 +103,7 @@ omascope setup
 
 Review the package recipe before building. `--syncdeps` allows `makepkg` to install missing build/runtime dependencies through pacman; the package build itself runs as your normal user.
 
-**Package installation and desktop setup are separate.** Pacman installs shared files under `/usr`. `omascope setup`, run as your normal user:
+**Package installation and desktop setup are separate.** Pacman installs shared files under `/usr`. Running `omascope setup` explicitly enables the integration described below; review these changes before running it. Setup, run as your normal user:
 
 1. Checks for conflicting custom menu plugins.
 2. Creates an isolated Python 3.12 runtime with hash-pinned NumPy and OpenCV packages.
