@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "Brand.js" as Brand
 
 Canvas {
     id: root
     property string kind: "library"
-    property color color: "#c4b5fd"
+    property color color: Brand.amber
     implicitWidth: 24
     implicitHeight: 24
     antialiasing: true

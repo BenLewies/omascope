@@ -1,9 +1,9 @@
-<p align="center"><img src="docs/assets/omascope.svg" alt="Omascope — show the work, keep the context" width="100%"></p>
+<p align="center"><img src="docs/assets/omascope.svg" alt="Omascope — Show the work. Present with impact." width="100%"></p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-f2c5a2"></a>
-  <img alt="Built for Omarchy 4" src="https://img.shields.io/badge/built_for-Omarchy_4-8b89c4">
-  <img alt="Local face tracking" src="https://img.shields.io/badge/face_tracking-on_device-7bc9a4">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-ffb000"></a>
+  <img alt="Built for Omarchy 4" src="https://img.shields.io/badge/built_for-Omarchy_4-ffb000">
+  <img alt="Local face tracking" src="https://img.shields.io/badge/face_tracking-on_device-ffb000">
 </p>
 
 **A recording should capture your explanation—not your struggle with the recording tools.**

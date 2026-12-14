@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma ComponentBehavior: Bound
 import QtQuick
+import "Brand.js" as Brand
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui as Ui
 
 Ui.Button {
+    accent: Brand.amber
     id: root
     property string kind: "library"
     property string label: ""
@@ -15,7 +17,7 @@ Ui.Button {
     implicitHeight: Style.space(66)
     text: ""
     focusable: true
-    foreground: destructive ? "#e8a0ad" : Commons.Color.accent
+    foreground: destructive ? "#e8a0ad" : Brand.amber
     background: Qt.rgba(foreground.r, foreground.g, foreground.b, destructive ? .025 : .045)
     bordered: false
     tooltipText: description

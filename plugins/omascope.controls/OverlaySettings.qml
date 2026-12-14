@@ -1,4 +1,5 @@
 import QtQuick
+import "Brand.js" as Brand
 import QtQuick.Layouts
 import Quickshell.Io
 import qs.Commons
@@ -347,6 +348,7 @@ ColumnLayout {
             }
         }
         Ui.Button {
+            accent: Brand.amber
             Layout.fillWidth: true
             text: strings.t("filter.restore")
             focusable: true
@@ -361,6 +363,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Ui.Button {
+                accent: Brand.amber
                 onActiveFocusChanged: root.revealFocus(this)
                 Layout.fillWidth: true
                 text: strings.t("ui.apply.appearance")
@@ -371,6 +374,7 @@ ColumnLayout {
                 onClicked: root.submit("save")
             }
             Ui.Button {
+                accent: Brand.amber
                 onActiveFocusChanged: root.revealFocus(this)
                 text: strings.t("ui.reset.defaults")
                 focusable: true

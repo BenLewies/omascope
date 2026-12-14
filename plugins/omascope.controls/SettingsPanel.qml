@@ -1,4 +1,5 @@
 import QtQuick
+import "Brand.js" as Brand
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell
@@ -39,7 +40,7 @@ Ui.Panel {
         scroller.contentY = 0
     property bool testOpen: false
     property bool advancedOpen: false
-    readonly property color accent: recordingState.phase === "paused" ? "#fbbf24" : capturing ? "#fb7185" : Commons.Color.accent
+    readonly property color accent: Brand.amber
     onOpenedChanged: if (opened && !encodingDirty && !folderDirty)
         page = 0
     property bool encodingDirty: false
@@ -152,10 +153,16 @@ Ui.Panel {
             id: barMark
             anchors.centerIn: parent
             spacing: Style.space(7)
+            BrandLogo {
+                width: Style.space(23)
+                height: width
+                anchors.verticalCenter: parent.verticalCenter
+            }
             ToolIcon {
+                visible: root.busy
                 kind: root.recordingState.phase === "paused" ? "pause" : "record"
-                color: root.busy ? root.accent : root.barForeground
-                width: Style.space(20)
+                color: root.recordingState.phase === "paused" ? Brand.amber : Brand.recording
+                width: Style.space(15)
                 height: width
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -176,6 +183,7 @@ Ui.Panel {
     }
     Ui.KeyboardPanel {
         id: settingsPanel
+        borderSpec: Commons.Border.flat(Brand.amber, Style.space(1))
         anchorItem: button
         bar: root.bar
         owner: root
@@ -205,11 +213,11 @@ Ui.Panel {
                     orientation: Gradient.Horizontal
                     GradientStop {
                         position: 0
-                        color: Qt.tint(Commons.Color.background, Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .23))
+                        color: Qt.tint(Brand.charcoal, Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .16))
                     }
                     GradientStop {
                         position: 1
-                        color: Commons.Color.background
+                        color: Brand.charcoal
                     }
                 }
                 RowLayout {
@@ -221,33 +229,35 @@ Ui.Panel {
                         Layout.preferredHeight: Style.space(44)
                         radius: Style.space(12)
                         color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .12)
-                        ToolIcon {
+                        BrandLogo {
                             anchors.centerIn: parent
-                            width: Style.space(28)
+                            width: Style.space(32)
                             height: width
-                            kind: "record"
-                            color: root.accent
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Style.space(4)
                         Text {
-                            text: "OmaScope"
+                            text: "Omascope"
                             textFormat: Text.PlainText
-                            color: Commons.Color.foreground
+                            color: Brand.ivory
                             font.pixelSize: Style.space(23)
                             font.bold: true
                         }
                         Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
                             text: strings.t("ux.tagline")
                             textFormat: Text.PlainText
-                            color: Commons.Color.foreground
-                            opacity: .65
-                            font.pixelSize: Style.font.body
+                            color: Brand.ivory
+                            opacity: .85
+                            font.pixelSize: Style.font.bodySmall
                         }
                     }
                     Ui.Button {
+                        accent: Brand.amber
+                        foreground: Brand.ivory
                         text: "×"
                         fontSize: Style.space(22)
                         focusable: true
@@ -302,6 +312,7 @@ Ui.Panel {
                     Layout.fillWidth: true
                     visible: root.page !== 0
                     Ui.Button {
+                        accent: Brand.amber
                         text: "‹ " + strings.t("ui.record")
                         focusable: true
                         onClicked: root.page = 0
@@ -495,6 +506,7 @@ Ui.Panel {
                                     }
                                 ]
                                 delegate: Ui.Button {
+                                    accent: Brand.amber
                                     onActiveFocusChanged: root.revealFocus(this)
                                     required property var modelData
                                     Layout.fillWidth: true
@@ -513,6 +525,7 @@ Ui.Panel {
                             enabled: root.recordingState.webcam
                             opacity: enabled ? 1 : .4
                             Ui.Button {
+                                accent: Brand.amber
                                 onActiveFocusChanged: root.revealFocus(this)
                                 Layout.fillWidth: true
                                 text: "−"
@@ -531,6 +544,7 @@ Ui.Panel {
                                 font.pixelSize: 12
                             }
                             Ui.Button {
+                                accent: Brand.amber
                                 onActiveFocusChanged: root.revealFocus(this)
                                 Layout.fillWidth: true
                                 text: "+"
@@ -629,6 +643,7 @@ Ui.Panel {
                                 }
                             }
                             Ui.Button {
+                                accent: Brand.amber
                                 onActiveFocusChanged: root.revealFocus(this)
                                 Layout.fillWidth: true
                                 text: root.encodingDirty ? "Save changes" : "Saved"
@@ -638,6 +653,7 @@ Ui.Panel {
                                 onClicked: root.setOption("encoding", root.draftEncoding())
                             }
                             Ui.Button {
+                                accent: Brand.amber
                                 Layout.fillWidth: true
                                 text: strings.t(root.advancedOpen ? "ux.less" : "ux.advanced")
                                 focusable: true
@@ -675,6 +691,7 @@ Ui.Panel {
                                 }
                             }
                             Ui.Button {
+                                accent: Brand.amber
                                 onActiveFocusChanged: root.revealFocus(this)
                                 visible: root.advancedOpen
                                 Layout.fillWidth: true
@@ -700,6 +717,7 @@ Ui.Panel {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Ui.Button {
+                                        accent: Brand.amber
                                         onActiveFocusChanged: root.revealFocus(this)
                                         Layout.fillWidth: true
                                         text: strings.t("ui.record.15s.test")
@@ -748,6 +766,7 @@ Ui.Panel {
                                     Layout.fillWidth: true
                                     visible: !!root.recordingState.test && (root.recordingState.test.phase === "ready" || root.recordingState.test.phase === "error")
                                     Ui.Button {
+                                        accent: Brand.amber
                                         onActiveFocusChanged: root.revealFocus(this)
                                         visible: !!root.recordingState.test && root.recordingState.test.phase === "ready"
                                         text: strings.t("ui.play.sample")
@@ -756,6 +775,7 @@ Ui.Panel {
                                         onClicked: root.action("play-test")
                                     }
                                     Ui.Button {
+                                        accent: Brand.amber
                                         onActiveFocusChanged: root.revealFocus(this)
                                         visible: !!root.recordingState.test && root.recordingState.test.phase === "ready"
                                         text: strings.t("ui.use.tested.settings")
@@ -765,6 +785,7 @@ Ui.Panel {
                                         onClicked: root.encodingAction("apply-test")
                                     }
                                     Ui.Button {
+                                        accent: Brand.amber
                                         onActiveFocusChanged: root.revealFocus(this)
                                         text: strings.t("ui.revert.test")
                                         focusable: true
@@ -818,6 +839,7 @@ Ui.Panel {
                                     root.setOption("folder", root.folderDraft)
                             }
                             Ui.Button {
+                                accent: Brand.amber
                                 onActiveFocusChanged: root.revealFocus(this)
                                 text: strings.t("ui.save")
                                 bordered: true
@@ -827,6 +849,7 @@ Ui.Panel {
                             }
                         }
                         Ui.Button {
+                            accent: Brand.amber
                             onActiveFocusChanged: root.revealFocus(this)
                             Layout.fillWidth: true
                             text: strings.t("ux.recordings")
@@ -850,6 +873,7 @@ Ui.Panel {
                     Layout.fillWidth: true
                     spacing: Style.space(8)
                     Ui.Button {
+                        accent: Brand.amber
                         id: primary
                         Layout.fillWidth: true
                         implicitHeight: Style.space(48)
@@ -885,6 +909,7 @@ Ui.Panel {
                         }
                     }
                     Ui.Button {
+                        accent: Brand.amber
                         id: pause
                         visible: root.capturing
                         implicitWidth: Style.space(48)
@@ -904,6 +929,7 @@ Ui.Panel {
                     }
                 }
                 Ui.Button {
+                    accent: Brand.amber
                     visible: root.capturing || root.recordingState.phase === "countdown"
                     Layout.alignment: Qt.AlignHCenter
                     text: strings.t("ui.discard")
