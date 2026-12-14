@@ -55,3 +55,36 @@ save while restoring an earlier one. The pending journal records the staging and
 recovery paths before any shared file changes. If concurrent writes prevent full
 recovery, their contents and the recovery record are retained and the conflicting
 paths are reported; do not delete those recovery files.
+
+### Recover a save that completed during or after setup
+
+Another settings app may already have the original file open when setup replaces
+it. Its write can finish during reload, or even after setup has returned. Omascope
+therefore **keeps the actual displaced files**, not just copies made before the
+write. It never automatically expires these retained files after a completed
+setup, disable, or rollback. They remain as hidden `.omascope-*` files beside the
+original settings files, with durable mappings under
+`~/.local/state/omascope/transactions/*/retained.json`.
+
+Inspect retained files and whether their contents changed from the planned
+snapshot:
+
+```bash
+omascope recover-settings
+```
+
+After the other settings app has finished saving, export changed retained files
+to a new directory for review:
+
+```bash
+omascope recover-settings --export ~/omascope-recovered-settings
+```
+
+The command writes copies and a `manifest.json` mapping each copy to its original
+settings path. It refuses an existing export directory and does not modify live
+configuration. Compare or merge the recovered settings with the current files,
+then reload the affected desktop component. Run another export to a different
+new directory if a writer finishes later. Retained files can grow over repeated
+setups; remove them manually only after closing all possible settings writers and
+reviewing or exporting any saves you need. Do not delete files referenced by an
+active `pending.json` recovery record.

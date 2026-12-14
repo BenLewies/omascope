@@ -86,3 +86,11 @@ and during rollback. They also cover newly created/deleted destinations, changed
 symlink targets, and process death immediately after exchanging a concurrently
 saved file. Recovery must preserve the concurrent content and must never report
 a successful stale setup.
+
+Late-save coverage holds an actual writable file descriptor open across setup's
+atomic exchange. It finishes the write during `reload_shell()` and, separately,
+after a successful commit, then verifies the same displaced inode remains
+reachable and exportable without changing live settings. Additional tests cover
+failed reload, a subsequent setup retaining earlier saves, refusal to overwrite
+an export directory, and interruption after the durable completion record but
+before pending-journal cleanup.

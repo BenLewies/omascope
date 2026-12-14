@@ -330,6 +330,66 @@ def cleanup_staging(entries):
                 remove_file(path)
 
 
+def retained_files(transaction):
+    files = []
+    for entry in transaction['files']:
+        for key in ('swap', 'rescue'):
+            path = Path(entry[key])
+            file_id = identity(path)
+            if file_id is not None:
+                expected = entry['after_hash'] if file_id == entry['stage_id'] else entry['before_hash']
+                files.append({'original': entry['path'], 'retained': str(path),
+                              'identity': file_id, 'expected_hash': expected})
+    return files
+
+
+def retain_transaction(transaction, status):
+    """Keep the actual displaced inodes, including any writes that finish later.
+
+    A byte-copy backup is insufficient: another settings writer can still hold
+    an open descriptor to the displaced inode, even after reload has returned.
+    """
+    archive = Path(transaction.get('archive', STATE / 'transactions' / uuid.uuid4().hex / 'retained.json'))
+    record = {'schema': 1, 'status': status, 'files': retained_files(transaction)}
+    atomic_write(archive, encoded(record), 0o600)
+    sync_directory(archive.parent.parent)
+    return archive
+
+
+def settings_recovery(export=None):
+    """List retained saves, or export changed copies without editing live settings."""
+    files = []
+    for archive in sorted((STATE / 'transactions').glob('*/retained.json')):
+        record = json.loads(archive.read_text())
+        for item in record['files']:
+            path = Path(item['retained'])
+            available = identity(path) == item['identity']
+            files.append(dict(item, archive=str(archive), status=record['status'],
+                              available=available,
+                              changed=available and fingerprint(path) != item['expected_hash']))
+    pending = STATE / 'pending.json'
+    if pending.exists():
+        record = json.loads(pending.read_text())
+        if record.get('schema') == 2:
+            for item in retained_files(record):
+                files.append(dict(item, archive=str(pending), status='pending', available=True,
+                                  changed=fingerprint(Path(item['retained'])) != item['expected_hash']))
+    if export is not None:
+        destination = Path(export).expanduser()
+        # Never overwrite an existing export or any live configuration directory.
+        destination.mkdir(mode=0o700, parents=True, exist_ok=False)
+        for index, item in enumerate(files):
+            if item['changed']:
+                source = Path(item['retained'])
+                if identity(source) != item['identity']:
+                    raise ConcurrentEdit('Retained file changed identity: ' + str(source))
+                copy = destination / (str(index) + '-' + Path(item['original']).name)
+                atomic_write(copy, snapshot(source)['data'], 0o600)
+                item['exported'] = str(copy)
+        atomic_write(destination / 'manifest.json', encoded({'files': files}), 0o600)
+    return files
+
+
 def recover_pending():
     pending = STATE / 'pending.json'
     if not pending.exists():
@@ -338,6 +398,14 @@ def recover_pending():
     entries = transaction['files']
     if transaction.get('schema') != 2:
         return recover_legacy_pending()
+    archive = Path(transaction['archive']) if transaction.get('archive') else None
+    if archive is not None and archive.exists():
+        # The durable completion record is the commit point; pending deletion
+        # may itself have been interrupted after commit or completed rollback.
+        status = json.loads(archive.read_text())['status']
+        if status in ('committed', 'rolled-back'):
+            remove_file(pending)
+            return status == 'rolled-back'
     errors = []
     for entry in reversed(entries):
         try:
@@ -346,8 +414,8 @@ def recover_pending():
             errors.append(str(exc))
     if errors:
         raise ConcurrentEdit('; '.join(errors) + '; recovery journal: ' + str(pending))
+    retain_transaction(transaction, 'rolled-back')
     remove_file(pending)
-    cleanup_staging(entries)
     return True
 
 
@@ -381,7 +449,8 @@ def apply_transaction(changes, reload=True):
     except BaseException:
         cleanup_staging(entries)
         raise
-    atomic_write(pending, encoded({'schema': 2, 'files': entries}), 0o600)
+    transaction = {'schema': 2, 'files': entries, 'archive': str(backup / 'retained.json')}
+    atomic_write(pending, encoded(transaction), 0o600)
     try:
         for entry in entries:
             apply_entry(entry)
@@ -393,8 +462,8 @@ def apply_transaction(changes, reload=True):
                 raise ConcurrentEdit('Configuration saved during setup: ' + entry['path'])
         if reload:
             reload_shell()
+        retain_transaction(transaction, 'committed')
         remove_file(pending)
-        cleanup_staging(entries)
     except BaseException:
         recover_pending()
         if reload:
@@ -430,6 +499,7 @@ def setup(args):
         changes[journal]=encoded(records)
         apply_transaction(changes,reload=not args.no_reload)
     print('Omascope enabled. Configuration backups: '+str(STATE/'backups'))
+    print('Displaced settings are retained. Inspect late saves with: omascope recover-settings')
 
 
 def disable(args):
@@ -454,10 +524,15 @@ def disable(args):
     print('Managed files restored where unchanged. Recordings and preferences were kept.')
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('action',choices=['setup','setup-runtime','disable'])
+    p=argparse.ArgumentParser();p.add_argument('action',choices=['setup','setup-runtime','disable','recover-settings'])
     p.add_argument('--replace-shell-plugins',action='store_true');p.add_argument('--skip-runtime',action='store_true');p.add_argument('--no-reload',action='store_true')
+    p.add_argument('--export', metavar='NEW_DIRECTORY', help='Export retained settings saves to a new directory without changing live settings')
     args=p.parse_args()
-    if args.action=='setup':setup(args)
+    if args.export and args.action != 'recover-settings':p.error('--export requires recover-settings')
+    if args.action=='recover-settings':
+        with setup_lock():
+            print(json.dumps({'files': settings_recovery(args.export)}, indent=2))
+    elif args.action=='setup':setup(args)
     elif args.action=='disable':disable(args)
     else:setup_runtime()
 

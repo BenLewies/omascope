@@ -278,3 +278,80 @@ s.apply_transaction({first:b'new shell'},reload=False)
         self.assertFalse(self.first.exists())
         self.assertEqual(self.second.read_bytes(), b'old hyprland')
         self.assertTrue((self.state / 'pending.json').exists())
+
+    def test_in_place_save_finishing_during_reload_is_recoverable(self):
+        with self.first.open('r+b') as writer:
+            def finish_save():
+                writer.seek(0)
+                writer.write(b'user save completed during reload')
+                writer.truncate()
+                writer.flush()
+                os.fsync(writer.fileno())
+            with patch.object(s, 'reload_shell', side_effect=finish_save):
+                s.apply_transaction(self.changes)
+        self.assertEqual(self.first.read_bytes(), b'new shell')
+        self.assertFalse((self.state / 'pending.json').exists())
+        recovery = [item for item in s.settings_recovery() if item['original'] == str(self.first)]
+        self.assertEqual(len(recovery), 1)
+        self.assertTrue(recovery[0]['changed'])
+        self.assertEqual(Path(recovery[0]['retained']).read_bytes(), b'user save completed during reload')
+        exported = s.settings_recovery(self.base / 'export')
+        saved = next(item for item in exported if item['original'] == str(self.first))
+        self.assertEqual(Path(saved['exported']).read_bytes(), b'user save completed during reload')
+        self.assertEqual(self.first.read_bytes(), b'new shell')
+
+    def test_open_writer_can_finish_after_successful_commit(self):
+        with self.first.open('r+b') as writer:
+            s.apply_transaction(self.changes, reload=False)
+            before = next(item for item in s.settings_recovery() if item['original'] == str(self.first))
+            self.assertFalse(before['changed'])
+            writer.seek(0)
+            writer.write(b'save completed after commit')
+            writer.truncate()
+            writer.flush()
+            os.fsync(writer.fileno())
+        after = next(item for item in s.settings_recovery() if item['original'] == str(self.first))
+        self.assertTrue(after['changed'])
+        self.assertEqual(Path(after['retained']).read_bytes(), b'save completed after commit')
+        # A subsequent setup must not purge the retained inode either.
+        s.apply_transaction({self.first: b'next setup'}, reload=False)
+        self.assertEqual(Path(after['retained']).read_bytes(), b'save completed after commit')
+
+    def test_retained_save_is_not_lost_when_reload_fails(self):
+        with self.first.open('r+b') as writer:
+            def finish_save():
+                writer.seek(0)
+                writer.write(b'user save during failed reload')
+                writer.truncate()
+                writer.flush()
+                raise RuntimeError('reload failed')
+            with patch.object(s, 'reload_shell', side_effect=finish_save):
+                with self.assertRaises(RuntimeError):
+                    s.apply_transaction(self.changes)
+        self.assertEqual(self.first.read_bytes(), b'user save during failed reload')
+
+    def test_export_refuses_to_overwrite_existing_directory(self):
+        s.apply_transaction(self.changes, reload=False)
+        destination = self.base / 'existing-export'
+        destination.mkdir()
+        sentinel = destination / 'manifest.json'
+        sentinel.write_bytes(b'keep')
+        with self.assertRaises(FileExistsError):
+            s.settings_recovery(destination)
+        self.assertEqual(sentinel.read_bytes(), b'keep')
+
+    def test_completion_record_survives_interrupted_pending_cleanup(self):
+        remove = s.remove_file
+        def interrupted(path):
+            if path == self.state / 'pending.json':
+                raise OSError('interrupted pending cleanup')
+            remove(path)
+        with patch.object(s, 'remove_file', side_effect=interrupted):
+            with self.assertRaises(OSError):
+                s.apply_transaction(self.changes, reload=False)
+        self.assertEqual(self.first.read_bytes(), b'new shell')
+        self.assertTrue((self.state / 'pending.json').exists())
+        s.recover_pending()
+        self.assertEqual(self.first.read_bytes(), b'new shell')
+        self.assertFalse((self.state / 'pending.json').exists())
+        self.assertTrue(s.settings_recovery())
