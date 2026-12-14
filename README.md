@@ -6,19 +6,40 @@
   <img alt="Local face tracking" src="https://img.shields.io/badge/face_tracking-on_device-ffb000">
 </p>
 
-**A recording should capture your explanation—not your struggle with the recording tools.**
+**Show the work. Present with impact.**
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
 > **Early release · v0.1.11.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
-[Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
+[Demo](#watch-the-demo) · [Screenshots](#recording-controls) · [Features](#what-you-get) · [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
+
+## Watch the demo
+
+[![Omascope recording a desktop with its webcam bubble, pointer halo, and recording controls](docs/assets/screenshots/demo-preview.jpg)](https://github.com/BenLewies/omascope/releases/download/v0.1.11/omascope-demo-2026-12-14.mp4)
+
+**[Watch or download the demo · 3:38](https://github.com/BenLewies/omascope/releases/download/v0.1.11/omascope-demo-2026-12-14.mp4)** · [Original recording · 3440 × 1440, AV1](https://github.com/BenLewies/omascope/releases/download/v0.1.11/omascope-2026-12-14_10-49-24.mp4) · [Release downloads](https://github.com/BenLewies/omascope/releases/tag/v0.1.11)
+
+Recorded with Omascope on **14 December 2026**. The playback copy uses H.264/AAC at 1720 × 720 and retains the full recording and audio. The screenshots below are frames from the same recording, cropped to show the controls and webcam clearly.
+
+| Time | In the demo |
+|---|---|
+| 0:00 | Webcam overlay and pointer halo on the desktop |
+| 1:49 | Recording controls, elapsed time, pause, and stop/save |
+| 2:09 | Webcam appearance and outline selection |
+| 2:29 | Creator filter controls and live camera effects |
+| 3:20 | Flame outline and pointer halo |
+
+> The demo shows the latest local desktop build, including automatic saving of appearance settings. The published **v0.1.11 package still uses Apply/Save buttons**. Attaching this demo to its downloads does not change that package. This repository and its demo downloads currently require GitHub access.
 
 ## What you get
 
 | Feature | What it does for your recording |
 |---|---|
 | **Omascope Controls** | Start, stop/save, confirmed discard, audio choices, capture mode, and folder settings from the bar. The recording button shows elapsed time. |
+| **Creator filters** | Clean, Stylized, Retro, and Chaos collections, with four strength presets and an Original reset. |
+| **Animated outlines** | 27 expressive styles plus five Basic choices, with signature, theme, or custom colors. |
+| **Video quality** | Quality and frame-rate controls, advanced codec selection, and an optional 15-second recording test. |
 | **Omascope Webcam** | A circular, mirrored camera feed with local YuNet face tracking and head-and-shoulders framing. |
 | **A moment to get ready** | Giant flashing 3, 2, 1 centered over the selected recording area. Your webcam appears first, so you can position it before capture begins. |
 | **A layout that stays put** | Webcam position and size survive toggles and new recordings. Resize around its center, or snap to nine screen positions. |
@@ -28,6 +49,37 @@ Omascope brings screen capture, a face-tracked webcam bubble, visible mouse acti
 | **Order without effort** | Configurable storage with sortable monthly subfolders and timestamped filenames. |
 
 Face tracking is local. There is no Omascope account, upload service, or analytics service. Setup downloads dependencies; storing recordings in a synced folder lets *your existing sync client* upload them.
+
+## Recording controls
+
+Choose a screen or region, then switch **Audio**, **Mic**, and **Camera** on or off before recording. Selected inputs have an amber highlight and status dot. During capture, the bar and panel show elapsed time; **Pause/Resume** and **Stop & save** stay within reach. **Discard** asks for confirmation.
+
+The bottom toolbar opens **Recordings**, **Webcam**, and **Settings**. Webcam settings combine a positioning grid, size controls, and appearance choices. Settings contains quality, frame rate, storage, and advanced codec/test options.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/assets/screenshots/recording-controls.png" alt="Omascope recording panel with elapsed time, Audio, Mic, Camera, Stop and save, and Pause controls" width="360"><br><strong>Record:</strong> inputs, elapsed time, and capture controls.</td>
+    <td width="50%" valign="top"><img src="docs/assets/screenshots/webcam-controls.png" alt="Webcam panel showing size controls and the Elemental collection with Aurora outline selected" width="360"><br><strong>Webcam:</strong> placement, size, and appearance in one panel.</td>
+  </tr>
+</table>
+
+### Webcam framing and appearance
+
+The circular, mirrored webcam uses **local YuNet face tracking** to keep your face framed. Move it freely, snap it to one of nine positions, or resize it around its center. Position and size persist between recordings.
+
+**Creator filters** are grouped into Clean, Stylized, Retro, and Chaos collections. Keep a natural look, use Mono or Cinema, or try Comic Book, Pixel Arcade, VHS Meltdown, Neon Ghost, and Deep-Fried. Strength presets are **25%, 50%, 75%, and 100%**; **Original** restores the unfiltered camera. Processing stays on your machine, and animated effects respect reduced-motion settings. Thermal is a visual effect, not a temperature measurement.
+
+**Outlines** range from None, Static, Pulse, Orbit, and Flow to 27 styles in the Elemental, Cosmic, Arcane, and Crafted collections. Inferno, Phoenix, Ghostfire, Aurora, and other designs surround the camera without changing its framing. Choose signature palettes, live theme colors, or custom colors, plus thickness and cycle speed. Reduced motion freezes animated outlines into static designs.
+
+<p align="center"><img src="docs/assets/screenshots/animated-outline.png" alt="Omascope webcam with a bright flame outline and yellow pointer halo below it" width="460"></p>
+
+In the **demo build**, changing an outline, palette, filter, strength, or video-quality selection saves automatically. Webcam appearance updates on the next renderer refresh, within about one second; there is no Apply button. Complete custom colors save when they form a valid `#RRGGBB` value, and folder edits save when you leave the field or press Enter. These autosave changes are not yet included in the v0.1.11 release package.
+
+### Video quality and quick tests
+
+Pick High, Maximum, or Smaller files quality and **30 or 60 fps**. Under **Advanced options**, choose Auto, H.264, HEVC, or AV1. Auto tries supported hardware encoders before falling back to software H.264. Availability depends on your hardware and installed recorder.
+
+The optional **15-second test** uses your selected capture, audio, and webcam settings. Play the sample to judge motion and image quality, then inspect its size and encoder details. Samples remain in your recordings folder. Encoding changes affect the next recording.
 
 ## Install
 
@@ -69,7 +121,7 @@ Their files remain on disk, and configuration backups are retained. Other custom
 
 ### Updating
 
-Build and install the new package, then run `omascope setup` again to refresh the per-user plugin copies. Setup keeps the original restoration records and backs up later edits too. See [configuration and rollback](docs/CONFIGURATION.md).
+Build and install the new package, then run `omascope setup` again to refresh the per-user plugin copies. Setup keeps the original restoration records and backs up later edits too. See [configuration and rollback](docs/CONFIGURATION.md). If the bar still shows the old UI after setup, run `omarchy restart shell` to clear cached QML. Stop active recordings before upgrading.
 
 ## Your first recording
 
@@ -109,13 +161,13 @@ The numpad bindings use physical keycodes, so Num Lock does not change their mea
 
 ## Your recordings, your folder
 
-The default for a new installation is `~/Videos/Screen Recordings`. Existing settings are migrated where available. In the bar panel, open **Settings**, edit **Save location**, and click **Save** while idle. New folders are created and checked for writability before the setting changes.
+The default for a new installation is `~/Videos/Screen Recordings`. Existing settings are migrated where available. In the bar panel, open **Settings** and edit the recordings folder while idle. In v0.1.11, click **Save**; in the demo build, leave the field or press Enter to save automatically. New folders are created and checked for writability before the setting changes.
 
 ```text
 Screen Recordings/
-└── 2026-10 (October 2026)/
-    ├── omascope-2026-10-22_14-08-03.mp4
-    └── omascope-2026-10-22_14-21-17.mp4
+└── 2026-12 (December 2026)/
+    ├── omascope-2026-12-11_13-23-21.mp4
+    └── omascope-2026-12-14_10-49-24.mp4
 ```
 
 The selected folder applies to new captures started through Omascope, including its Alt + Print menu. It does not move existing recordings or alter unrelated recording applications. **Copy file** places a file URI on the clipboard; the destination app must support pasting files.
@@ -141,7 +193,9 @@ Omascope orchestrates **GPU Screen Recorder** for capture, **mpv** for the circu
 
 A small, read-only **Omascope Pointer** Hyprland plugin exposes cursor position, actual visibility, and mouse-button presses. It does not consume clicks or monitor keyboard input. The bridge compiles into your cache for the running compositor version. A version mismatch is rejected; pointer effects may need rebuilding after Hyprland upgrades while ordinary recording remains available.
 
-See [architecture](docs/ARCHITECTURE.md), [troubleshooting](docs/TROUBLESHOOTING.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+Recording notifications integrate with the independent **Toasty** project through an optional adapter for Open, Open folder, and Copy file. Omascope does not ship or replace a notification daemon. Install Toasty before migrating an existing `omascope.notifications` service; other notification services are left alone.
+
+See [branding assets and palette](docs/BRANDING.md), [architecture](docs/ARCHITECTURE.md), [troubleshooting](docs/TROUBLESHOOTING.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Remove or roll back
 
@@ -181,43 +235,3 @@ Tests cover countdown/discard behavior, geometry, face-framing math, settings, m
 **MIT** for Omascope's original code. Adapted Omarchy material and the YuNet model retain their MIT notices; Hyprland attribution is included. Runtime dependencies retain their own licenses. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
 
 Built by **Ben Lewies**, on the work of the Omarchy, Hyprland, Quickshell, GPU Screen Recorder, mpv, OpenCV, and NumPy communities. Omascope is an independent add-on, not an official Omarchy product.
-
-## Notification ownership
-
-Toasty is the independent notification project. Omascope no longer ships or replaces a notification daemon. It owns only `integrations/toasty/`, which supplies recording-specific Open, Open folder, and Copy file actions. Setup installs that optional adapter and migrates an existing `omascope.notifications` service entry to `toasty.notifications`; install Toasty before migrating. Other notification services are left alone.
-
-## Recording panel
-
-The bar panel separates **Record**, **Webcam**, and **Settings**. Capture and audio choices live in Record; webcam placement and appearance live in Webcam; encoding, an optional 15-second quality test, and the recordings folder live in Settings. Start, pause, and stop/save remain visible while scrolling. Discard retains its confirmation dialog.
-
-After upgrading, run `omascope setup --skip-runtime --no-reload` to refresh the user plugin copy, then `omarchy restart shell` if the old panel is still cached. Settings and recordings are preserved.
-
-### Creator filters
-
-Webcam → Appearance groups filters into Clean, Stylized, Retro, and Chaos. New presets include Comic Book, Neon Ghost, Pixel Arcade, VHS Meltdown, and Deep-Fried. Choose Subtle (25%), Balanced (50%), Strong (75%), or Full (100%) strength, then apply appearance. Original restores the unfiltered camera. All processing stays local. VHS and Neon Ghost respect reduced motion; neon retains only one frame of history, discarded on filter changes.
-
-Filter tests require NumPy (`numpy==2.2.6`, already included in the webcam runtime). Run them with the Omascope virtual environment on PATH, or install NumPy in a development virtual environment.
-
-Version 0.1.10 expands every collection: five Clean looks, five Stylized looks, five Retro looks, and six Chaos concepts (Funhouse has four separate distortions). Slit-Scan retains at most 12 uint8 frames, about 8.3 MB at 480×480; other temporal effects retain one frame. Switching effects, reducing strength to zero, changing resolution, or pausing frame delivery clears history. Reduced-motion mode uses static versions. Thermal is a brightness-based visual effect, not a temperature measurement.
-
-Values saved by the previous strength slider are read as the nearest of the four presets; applying appearance saves that preset.
-
-### Animated outlines
-
-Version 0.1.10 adds 27 looping outline styles in Elemental, Cosmic, Arcane, and Crafted collections, alongside the five Basic choices. Signature palettes, live theme colors, and custom colors are available. The existing thickness and cycle controls remain; reduced-motion mode freezes each outline into a static design. No power-up functionality is included.
-
-The renderer now outputs a 576×576 transparent canvas containing the original 480×480 camera image, with 48 pixels of room on each side for outward effects. The size control measures the entire frame, so the face appears slightly smaller at the same window size; use Larger to compensate. All styles keep the same framing when switching. Transparent edges require backdrop blur and decorations to be disabled for the webcam; fresh setup includes these window rules. Existing customized window rules are preserved by the release installer. Restart an already-open webcam after upgrading.
-
-Version 0.1.10 strengthens Inferno, Phoenix, and Ghostfire with taller, fuller flames, brighter cores, and larger embers. Their existing colors and animation controls remain. The camera framing and transparent canvas dimensions are unchanged.
-
-## Compact recording panel (0.1.10)
-
-The bar panel uses a compact layout inspired by Yogurt Bar. Choose a screen or area, toggle **Audio**, **Mic**, and **Camera**, then select **Record**. Selected inputs have a highlighted background and status dot; hover for details. During capture, the panel shows elapsed time with **Pause/Resume** and **Stop & save** controls.
-
-The icon toolbar opens **Recordings**, **Webcam**, and **Settings**. Webcam positioning uses a directional grid and size buttons. Settings keeps quality and motion visible, with codec choices and sample recording tests under **Advanced options**. Existing recorder behavior and saved preferences are retained.
-
-## Pointer Halo branding (0.1.11)
-
-Omascope now uses the Pointer Halo logo and **Show the work. Present with impact.** tagline. The bar button, panel header, README banner, and scalable app icon share the same mark. Amber accents and an ivory-on-charcoal header carry the identity through the recording controls, while recording and pause remain distinguishable. See [branding assets and palette](docs/BRANDING.md).
-
-After upgrading, refresh the user plugin with `omascope setup --skip-runtime --no-reload`, then run `omarchy restart shell` to clear cached QML and display the new branding. Stop active recordings before upgrading.
