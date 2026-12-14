@@ -10,7 +10,7 @@
 
 Omascope brings screen capture, a face-tracked webcam bubble, visible mouse actions, and a desktop-bar control panel into one workflow for **Omarchy 4**. Record a walkthrough, show a bug, teach a shortcut, or explain your latest build. Your files stay where you choose.
 
-> **Early release · v0.1.10.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
+> **Early release · v0.1.11.** This repository is private during development. An Arch package recipe is included; Omascope is **not yet published to the AUR**. The underlying workflow was exercised on Omarchy 4.0.4, Hyprland 0.56.2, and Quickshell 0.3.1. Packaging is new; see [validation and limitations](docs/TESTING.md).
 
 [Install](#install) · [Shortcuts](#your-shortcut-sheet) · [Storage](#your-recordings-your-folder) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support development](#buy-me-a-coffee)
 
@@ -41,7 +41,7 @@ Sign in to GitHub with an account that can access the repository:
 gh repo clone BenLewies/omascope
 cd omascope
 ./scripts/build-package --syncdeps
-sudo pacman -U dist/omascope-0.1.10-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/omascope-0.1.11-1-x86_64.pkg.tar.zst
 omascope setup
 ```
 
@@ -215,3 +215,9 @@ Version 0.1.10 strengthens Inferno, Phoenix, and Ghostfire with taller, fuller f
 The bar panel uses a compact layout inspired by Yogurt Bar. Choose a screen or area, toggle **Audio**, **Mic**, and **Camera**, then select **Record**. Selected inputs have a highlighted background and status dot; hover for details. During capture, the panel shows elapsed time with **Pause/Resume** and **Stop & save** controls.
 
 The icon toolbar opens **Recordings**, **Webcam**, and **Settings**. Webcam positioning uses a directional grid and size buttons. Settings keeps quality and motion visible, with codec choices and sample recording tests under **Advanced options**. Existing recorder behavior and saved preferences are retained.
+
+## Pointer Halo branding (0.1.11)
+
+Omascope now uses the Pointer Halo logo and **Show the work. Present with impact.** tagline. The bar button, panel header, README banner, and scalable app icon share the same mark. Amber accents and an ivory-on-charcoal header carry the identity through the recording controls, while recording and pause remain distinguishable. See [branding assets and palette](docs/BRANDING.md).
+
+After upgrading, refresh the user plugin with `omascope setup --skip-runtime --no-reload`, then run `omarchy restart shell` to clear cached QML and display the new branding. Stop active recordings before upgrading.

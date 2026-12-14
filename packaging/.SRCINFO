@@ -1,6 +1,6 @@
 pkgbase = omascope
 	pkgdesc = Omascope: local screen recording, face-tracked webcam and pointer effects for Omarchy
-	pkgver = 0.1.10
+	pkgver = 0.1.11
 	pkgrel = 1
 	url = https://github.com/BenLewies/omascope
 	arch = x86_64
@@ -23,7 +23,7 @@ pkgbase = omascope
 	depends = uv
 	depends = clang
 	depends = pkgconf
-	source = omascope::git+https://github.com/BenLewies/omascope.git#tag=v0.1.10
+	source = omascope::git+https://github.com/BenLewies/omascope.git#tag=v0.1.11
 	sha256sums = SKIP
 
 pkgname = omascope

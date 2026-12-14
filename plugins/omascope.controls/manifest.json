@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "omascope.controls",
   "name": "Omascope",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "Ben Lewies",
   "description": "Record your screen, voice and webcam with simple controls",
   "kinds": [
