@@ -64,3 +64,18 @@ The package has not been installed over the developer's working live configurati
 - Package builds and runs its check phase successfully. Local builds used `--nodeps` because NumPy is supplied by that environment rather than the system `python-numpy` package; runtime dependencies were already present.
 - Plugin manifest validation and QML syntax checks pass. Isolated desktop previews of home, webcam, settings and paused states render without QML warnings or errors; the installed bar widget also renders successfully.
 - This change retains the recorder backend. A new end-to-end screen/audio/webcam recording was not performed for this UI release.
+
+## Plugin Library review regressions
+
+The current source suite includes isolated fake recorder processes to verify that
+normal stop and the forced timeout fallback leave a second recorder running.
+It also checks stale/PID-reused/previous-boot ownership, identity revalidation
+after opening a Linux pidfd, and discard timeouts that preserve the recording.
+No real desktop recording is started by these tests.
+
+Setup tests inject failed atomic replacements and failed desktop reloads, and
+terminate a child setup process after its first configuration replacement. They
+verify automatic recovery on subsequent setup/disable, restoration of the prior
+installation journal and permissions, preservation of newer user edits, and
+rollback of new files and symlinks. The test suite requires local subprocesses
+and Unix sockets; a sandbox that denies them cannot run the full suite.

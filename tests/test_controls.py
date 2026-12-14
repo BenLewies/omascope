@@ -40,9 +40,9 @@ class Controls(unittest.TestCase):
 
     def test_confirm_deletes_only_confirmed_recording(self):
         self.run.return_value.stdout = 'Discard recording\n'
-        with patch.object(c, 'current', return_value=self.state), patch.object(c, 'same_process', side_effect=[True, False, False]), patch.object(c.os, 'kill') as kill:
+        with patch.object(c, 'current', return_value=self.state), patch.object(c, 'same_process', return_value=True), patch.object(c.recording_session, 'stop', return_value=(str(self.file), False)) as stop:
             c.discard()
-            kill.assert_called_once_with(999999, c.signal.SIGINT)
+            stop.assert_called_once_with(self.session, timeout=10, force=False)
         self.assertFalse(self.file.exists())
         self.assertTrue(self.other.exists())
         self.assertFalse(c.MARKER.exists())

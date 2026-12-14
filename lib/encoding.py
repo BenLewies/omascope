@@ -8,6 +8,8 @@ import subprocess
 import sys
 import time
 
+import recording_session
+
 DEFAULT = {'codec': 'auto', 'quality': 'high', 'fps': 60}
 CHOICES = {'codec': ('auto', 'h264', 'hevc', 'av1'),
            'quality': ('high', 'maximum', 'small'), 'fps': (30, 60)}
@@ -90,6 +92,7 @@ def launch(options, args):
                         if ready_since is None:
                             ready_since = time.monotonic()
                         if time.monotonic() - ready_since >= 1:
+                            recording_session.remember(proc.pid, filename)
                             write_state({'phase': 'recording', 'requested': options, 'codec': codec,
                                          'device': device, 'pid': proc.pid, 'filename': str(filename),
                                          'attempts': attempts, 'log': str(log)})

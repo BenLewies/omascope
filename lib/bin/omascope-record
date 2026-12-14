@@ -234,24 +234,19 @@ start_screenrecording() {
 }
 
 stop_screenrecording() {
-  pkill -SIGINT -f "^gpu-screen-recorder" # SIGINT required to save video properly
-
-  # Wait a maximum of 5 seconds to finish before hard killing
-  local count=0
-  while pgrep -f "^gpu-screen-recorder" >/dev/null && ((count < 50)); do
-    sleep 0.1
-    count=$((count + 1))
-  done
+  local filename stop_status
+  filename=$(python3 "$(dirname -- "${BASH_SOURCE[0]}")/../recording_session.py" stop)
+  stop_status=$?
+  # A missing, stale, or unverified identity must never fall back to process names.
+  [[ $stop_status == 0 || $stop_status == 2 ]] || return 1
 
   toggle_screenrecording_indicator
   cleanup_webcam
 
-  if pgrep -f "^gpu-screen-recorder" >/dev/null; then
-    pkill -9 -f "^gpu-screen-recorder"
+  if [[ $stop_status == 2 ]]; then
     omarchy-notification-send -u critical -t 5000 "Omascope Recording error" "Recording process had to be force-killed. Video may be corrupted."
   else
-    finalize_recording
-    local filename=$(cat "$RECORDING_FILE" 2>/dev/null)
+    finalize_recording "$filename"
     echo "$filename"
     local preview="${filename%.mp4}-preview.png"
 
@@ -271,7 +266,9 @@ stop_screenrecording() {
     ) &
   fi
 
-  rm -f "$RECORDING_FILE"
+  if [[ $(cat "$RECORDING_FILE" 2>/dev/null) == "$filename" ]]; then
+    rm -f "$RECORDING_FILE"
+  fi
 }
 
 toggle_screenrecording_indicator() {
@@ -279,12 +276,11 @@ toggle_screenrecording_indicator() {
 }
 
 screenrecording_active() {
-  pgrep -f "^gpu-screen-recorder" >/dev/null
+  python3 "$(dirname -- "${BASH_SOURCE[0]}")/../recording_session.py" active
 }
 
 finalize_recording() {
-  local latest
-  latest=$(cat "$RECORDING_FILE" 2>/dev/null)
+  local latest="$1"
   [[ -f $latest ]] || return
 
   # Preserve the encoded video, including its first GOP. A frame-exact trim would

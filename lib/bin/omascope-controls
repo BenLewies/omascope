@@ -13,6 +13,9 @@ import sys
 import time
 import uuid
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import recording_session
+
 ROOT = Path(os.environ.get('XDG_RUNTIME_DIR', f'/tmp/recording-{os.getuid()}')) / 'omascope-recording'
 RECORDER = '/usr/lib/omascope/bin/omascope-record'
 MARKER = Path('/tmp/omarchy-screenrecord-filename')
@@ -57,22 +60,7 @@ def process(pid):
         return None
 
 def active():
-    try:
-        filename = MARKER.read_text().strip()
-    except OSError:
-        return None
-    if not Path(filename).is_absolute():
-        return None
-    for p in Path('/proc').iterdir():
-        if not p.name.isdigit():
-            continue
-        proc = process(p.name)
-        if not proc or not proc['args'] or Path(proc['args'][0]).name != 'gpu-screen-recorder':
-            continue
-        args = proc['args']
-        if '-o' in args and args.index('-o') + 1 < len(args) and args[args.index('-o') + 1] == filename:
-            return {'pid': proc['pid'], 'ticks': proc['ticks'], 'filename': filename}
-    return None
+    return recording_session.active()
 
 def same_process(session):
     proc = process(session['pid'])
@@ -294,12 +282,12 @@ def discard():
         session = latest['session']
         if not same_process(session):
             return
-        os.kill(session['pid'], signal.SIGINT)
-        deadline = time.clock_gettime(time.CLOCK_BOOTTIME) + 10
-        while same_process(session) and time.clock_gettime(time.CLOCK_BOOTTIME) < deadline:
-            time.sleep(.1)
-        if same_process(session):
-            notify('Recording is still stopping', 'The file was kept; nothing was deleted.')
+        try:
+            stopped = recording_session.stop(session, timeout=10, force=False)
+        except (OSError, RuntimeError) as exc:
+            notify('Recording is still stopping', str(exc))
+            return
+        if stopped is None:
             return
         # Never glob Videos or delete a last-used file without an active process match.
         Path(session['filename']).unlink(missing_ok=True)

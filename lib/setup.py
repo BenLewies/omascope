@@ -1,5 +1,5 @@
 """Reversible per-user integration. Package installation never writes to /home."""
-import argparse,datetime,hashlib,json,os,shutil,subprocess,sys
+import argparse,contextlib,datetime,fcntl,hashlib,json,os,subprocess,sys,tempfile,uuid
 from pathlib import Path
 SHARE=Path(os.environ.get('OSR_SHARE','/usr/share/omascope'))
 LIB=Path(os.environ.get('OSR_LIB','/usr/lib/omascope'))
@@ -114,49 +114,170 @@ def reload_shell():
     if errors:raise RuntimeError('Hyprland reports configuration errors: '+errors)
     subprocess.run(['omarchy','restart','shell'],check=True)
 
-def setup(args):
-    changes=plan(args.replace_shell_plugins) # Validate all conflicts before modifying files.
-    if not args.skip_runtime:setup_runtime()
-    STATE.mkdir(parents=True,exist_ok=True)
-    journal=STATE/'installation.json'
-    records=json.loads(journal.read_text()) if journal.exists() else {}
-    backup=STATE/'backups'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def atomic_write(path, data, mode=None):
+    """Replace one complete file, preserving permissions, then persist its directory."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if mode is None:
+        mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
+    name = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            name = stream.name
+            os.fchmod(stream.fileno(), mode)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(name, path)
+        sync_directory(path.parent)
+    finally:
+        if name:
+            Path(name).unlink(missing_ok=True)
+
+
+def remove_file(path):
+    path.unlink(missing_ok=True)
+    sync_directory(path.parent)
+
+
+def fingerprint(path):
+    if path.is_symlink():
+        return 'link:' + os.readlink(path)
+    return digest(path.read_bytes()) if path.exists() else None
+
+
+@contextlib.contextmanager
+def setup_lock():
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (STATE / 'setup.lock').open('a') as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        yield
+
+
+def recover_pending():
+    """Undo an incomplete transaction; keep evidence if newer user edits conflict."""
+    pending = STATE / 'pending.json'
+    if not pending.exists():
+        return False
+    entries = json.loads(pending.read_text())['files']
+    conflicts = [entry['path'] for entry in entries
+                 if fingerprint(Path(entry['path'])) not in (entry['before_hash'], entry['after_hash'])]
+    if conflicts:
+        raise RuntimeError('Interrupted setup has newer edits; recovery kept its backups in '
+                           + str(pending) + ': ' + ', '.join(conflicts))
+    for entry in reversed(entries):
+        path = Path(entry['path'])
+        current_hash = fingerprint(path)
+        if current_hash == entry['before_hash']:
+            continue
+        if current_hash != entry['after_hash']:
+            raise RuntimeError('Recovery preserved a newer edit: ' + str(path))
+        if entry.get('symlink') is not None:
+            # Restore the original link, not a copy of its target.
+            name = path.with_name(path.name + '.restore-' + uuid.uuid4().hex)
+            try:
+                name.symlink_to(entry['symlink'])
+                os.replace(name, path)
+                sync_directory(path.parent)
+            finally:
+                name.unlink(missing_ok=True)
+        elif entry['before'] is None:
+            remove_file(path)
+        else:
+            atomic_write(path, Path(entry['before']).read_bytes(), entry['mode'])
+    remove_file(pending)
+    return True
+
+
+def apply_transaction(changes, reload=True):
+    """Persist undo data before touching shared files, including the install journal."""
+    backup = STATE / 'transactions' / uuid.uuid4().hex
     backup.mkdir(parents=True)
-    for i,(path,data) in enumerate(changes.items()):
-        key=str(path)
-        if key not in records:
-            saved=backup/str(i)
-            if path.exists():shutil.copy2(path,saved)
-            records[key]={'backup':str(saved) if saved.exists() else None}
-        elif path.exists() and digest(path.read_bytes())!=records[key]['sha256']:
-            # Preserve edits made since the preceding installation too.
-            shutil.copy2(path,backup/(str(i)+'.user-edits'))
-        path.parent.mkdir(parents=True,exist_ok=True)
-        path.write_bytes(data);records[key]['sha256']=digest(data)
-        journal.write_text(json.dumps(records,indent=2)+'\n')
-    if not args.no_reload:reload_shell()
+    sync_directory(backup.parent)
+    sync_directory(STATE)
+    entries = []
+    for index, (path, data) in enumerate(changes.items()):
+        before = backup / str(index) if path.exists() and not path.is_symlink() else None
+        if before is not None:
+            atomic_write(before, path.read_bytes(), 0o600)
+        entries.append({'path': str(path), 'before': str(before) if before else None,
+                        'symlink': os.readlink(path) if path.is_symlink() else None,
+                        'before_hash': fingerprint(path),
+                        'after_hash': digest(data) if data is not None else None,
+                        'mode': path.stat().st_mode & 0o777 if path.exists() else 0o644})
+    pending = STATE / 'pending.json'
+    atomic_write(pending, encoded({'files': entries}), 0o600)
+    try:
+        for entry, (path, data) in zip(entries, changes.items()):
+            if data is None:
+                if path.exists() or path.is_symlink():
+                    remove_file(path)
+            else:
+                atomic_write(path, data, entry['mode'])
+        if reload:
+            reload_shell()
+        remove_file(pending)
+    except BaseException:
+        recover_pending()
+        if reload:
+            # Restore the live desktop as well as its files when a reload failed.
+            try:
+                reload_shell()
+            except Exception as exc:
+                print('Configuration restored; desktop reload still failed: ' + str(exc), file=sys.stderr)
+        raise
+
+
+def setup(args):
+    with setup_lock():
+        if recover_pending() and not args.no_reload:
+            reload_shell()
+        changes=plan(args.replace_shell_plugins)
+        if not args.skip_runtime:setup_runtime()
+        journal=STATE/'installation.json'
+        records=json.loads(journal.read_text()) if journal.exists() else {}
+        backup=STATE/'backups'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        backup.mkdir(parents=True)
+        for i,(path,data) in enumerate(changes.items()):
+            key=str(path)
+            if key not in records:
+                saved=backup/str(i)
+                if path.exists():atomic_write(saved,path.read_bytes(),0o600)
+                records[key]={'backup':str(saved) if saved.exists() else None}
+            elif path.exists() and digest(path.read_bytes())!=records[key]['sha256']:
+                atomic_write(backup/(str(i)+'.user-edits'),path.read_bytes(),0o600)
+            records[key]['sha256']=digest(data)
+        changes[journal]=encoded(records)
+        apply_transaction(changes,reload=not args.no_reload)
     print('Omascope enabled. Configuration backups: '+str(STATE/'backups'))
 
-def disable(args):
-    journal=STATE/'installation.json'
-    if not journal.exists():print('No managed installation found.');return
-    records=json.loads(journal.read_text());remaining={}
-    conflicts=[name for name,entry in records.items() if Path(name).exists() and digest(Path(name).read_bytes())!=entry['sha256']]
-    if conflicts:
-        print('Omascope left enabled to avoid a partial rollback. These files contain newer edits:')
-        for name in conflicts:print(name)
-        print('Compare with backups before removing the managed integration.')
-        return
 
-    for name,entry in records.items():
-        p=Path(name)
-        if p.exists() and digest(p.read_bytes())!=entry['sha256']:
-            remaining[name]=entry;print('Preserved newer edits; restore manually if desired: '+name);continue
-        if entry['backup']:shutil.copy2(entry['backup'],p)
-        else:p.unlink(missing_ok=True)
-    if remaining:journal.write_text(json.dumps(remaining,indent=2)+'\n')
-    else:journal.unlink()
-    if not args.no_reload:reload_shell()
+def disable(args):
+    with setup_lock():
+        if recover_pending() and not args.no_reload:
+            reload_shell()
+        journal=STATE/'installation.json'
+        if not journal.exists():print('No managed installation found.');return
+        records=json.loads(journal.read_text())
+        conflicts=[name for name,entry in records.items() if Path(name).exists() and digest(Path(name).read_bytes())!=entry['sha256']]
+        if conflicts:
+            print('Omascope left enabled to avoid a partial rollback. These files contain newer edits:')
+            for name in conflicts:print(name)
+            print('Compare with backups before removing the managed integration.')
+            return
+        changes={Path(name):Path(entry['backup']).read_bytes() if entry['backup'] else None
+                 for name,entry in records.items()}
+        changes[journal]=None
+        apply_transaction(changes,reload=not args.no_reload)
     print('Managed files restored where unchanged. Recordings and preferences were kept.')
 
 def main():
