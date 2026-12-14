@@ -125,7 +125,7 @@ Their files remain on disk, and configuration backups are retained. Other custom
 
 ### Updating
 
-Current source includes the Plugin Library review fixes: recorder shutdown is bound to the instance Omascope started, and desktop setup uses atomic writes with recoverable rollback. Existing **v0.1.11 release downloads predate these fixes**; build from current source to use them. See [recovery details](docs/CONFIGURATION.md#interrupted-setup-and-recovery).
+Current source includes the Plugin Library review fixes: recorder shutdown is bound to the instance Omascope started, and desktop setup binds changes to the settings it read, detects concurrent saves, and uses atomic writes with recoverable rollback. Existing **v0.1.11 release downloads predate these fixes**; build from current source to use them. See [recovery details](docs/CONFIGURATION.md#interrupted-setup-and-recovery).
 
 Build and install the new package, then run `omascope setup` again to refresh the per-user plugin copies. Setup keeps the original restoration records and backs up later edits too. See [configuration and rollback](docs/CONFIGURATION.md). If the bar still shows the old UI after setup, run `omarchy restart shell` to clear cached QML. Stop active recordings before upgrading.
 

@@ -38,3 +38,20 @@ Keep `pending.json` and its referenced backups until recovery is complete.
 
 These changes are in current source; the existing v0.1.11 release assets predate
 them. Stop any active recording before upgrading.
+
+### Concurrent desktop settings saves
+
+Setup retains the exact bytes it read when planning shared shell, Hyprland, and
+menu changes. It uses those same snapshots for backups and validates them again
+before applying the transaction and before each replacement. A changed, deleted,
+or newly created destination makes the stale plan fail; retry setup against the
+current settings.
+
+Existing files are replaced with Linux `renameat2(RENAME_EXCHANGE)`, so the exact
+file displaced by the rename remains available for comparison and recovery. This
+also detects a save made between the last check and the rename. New files use
+`RENAME_NOREPLACE`. Recovery uses no-replace renames so it cannot overwrite a newer
+save while restoring an earlier one. The pending journal records the staging and
+recovery paths before any shared file changes. If concurrent writes prevent full
+recovery, their contents and the recovery record are retained and the conflicting
+paths are reported; do not delete those recovery files.

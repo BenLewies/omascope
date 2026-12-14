@@ -79,3 +79,10 @@ verify automatic recovery on subsequent setup/disable, restoration of the prior
 installation journal and permissions, preservation of newer user edits, and
 rollback of new files and symlinks. The test suite requires local subprocesses
 and Unix sockets; a sandbox that denies them cannot run the full suite.
+
+The concurrent-setup regression tests cover shared-file edits after planning,
+during runtime preparation, between commit steps, in the check-to-rename gap,
+and during rollback. They also cover newly created/deleted destinations, changed
+symlink targets, and process death immediately after exchanging a concurrently
+saved file. Recovery must preserve the concurrent content and must never report
+a successful stale setup.
